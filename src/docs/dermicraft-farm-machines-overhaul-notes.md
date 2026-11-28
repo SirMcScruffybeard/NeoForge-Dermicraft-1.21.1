@@ -451,3 +451,27 @@ Built from the decisions above. Not tested in game yet.
 
 ## Later ideas for Mr. Hunter (2026-11-28)
 - A module that prevents creeper explosions when a creeper is damaged in the field. (Noted by the user for later; belongs with the pass 2 extras next to the bait and the enderman interdiction module. Not designed yet.)
+
+## Mr. Hunter pass 2 design: weapon and bait (2026-11-28)
+Decided with the user. Not built yet.
+
+**Weapon (the assistant's proposal, accepted to try and adjust after play):**
+- One dedicated weapon slot on Home, always present, not tier-scaled. The weapon goes in the fake player's main hand, so vanilla loot rules see it (Looting works with no special code, and anything reading the killing weapon sees it).
+- The machine's tier damage stays as the floor; the weapon adds its own attack damage on top, with Sharpness, Smite and Bane applying to that added damage. No weapon: unchanged.
+- Allowed items come from a tag, `dermicraft:hunter_weapons`, defaulting to swords and axes.
+- Durability: each hit wears the weapon; at 1 durability left it stays in the slot and stops adding damage instead of breaking.
+- Fire Aspect, Knockback and Mending are not handled in pass 2 (they are not free the way Looting is).
+- Open: whether a Sunder is allowed in the tag (its decapitation roll would fire on Hunter kills, a tie to the head recipes but a power jump).
+
+**Bait (option 2: the bait picks the species):**
+- A data map entry maps an item to a mob type and an items-per-spawn count. The machine spawns that mob in its box with the natural spawn rules (dark box, valid floor), so datapacks can add entries. Example entries: rotten flesh to zombie, bone to skeleton, gunpowder to creeper, ender pearl to enderman (final list still to be chosen).
+- **Items per spawn is a config number per bait, each defaulting to 1.** The user does not want to change drops to stop break-even bait: drops stay vanilla-like, so gunpowder from a creeper stays as it is for now.
+- **Bait slots are the input row** (the slots where the other machines hold seeds, saplings and feed): the tier-scaled 3, 6, 9, 12. This flips Hunter's `hasInputRow` to true.
+- **Mob numbers are controlled by a Population tab** like Mr. Shepherd's, with its own rules for Hunter instead of a fixed per-tier cap. How the rules work (per species or total, what the maximum scales with) is still open.
+- Open: fuel per spawn.
+
+**Retaliation:** hit mobs keep their grudge by default (a mob hit by the fake player chases it, and the fake player stands on the machine). The user wants a **creeper module** that stops a creeper's explosion in the field *and* clears the struck mob's "who hurt me" data. That module is the answer to a creeper walking to the machine and igniting; no global clearing is done for other mobs.
+
+**Still open from the first set of questions:** Sunder in the weapon tag; fuel per spawn; the Population tab's rules.
+
+**Standing note:** before the farming machine overhaul is considered done, audit that everything the user wants to be configurable is configurable (every new number, per machine).
