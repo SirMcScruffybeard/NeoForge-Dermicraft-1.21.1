@@ -12,13 +12,7 @@ import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import net.scruffy.dermicraft.component.HazardModuleData;
 import net.scruffy.dermicraft.main.Dermicraft;
-import net.scruffy.dermicraft.property.BiofuelProperties;
-import net.scruffy.dermicraft.property.ChainProperties;
-import net.scruffy.dermicraft.property.EdibleFluidProperties;
-import net.scruffy.dermicraft.property.ShatterHeadProperties;
-import net.scruffy.dermicraft.property.CapacityModuleProperties;
-import net.scruffy.dermicraft.property.KeepOnDeathModuleProperties;
-import net.scruffy.dermicraft.property.WorkSpeedModuleProperties;
+import net.scruffy.dermicraft.property.*;
 
 @EventBusSubscriber(modid = Dermicraft.MOD_ID)
 public class ModDataMaps {
@@ -114,6 +108,17 @@ public class ModDataMaps {
                     )
                     .build();
 
+    /** Which mob a bait item spawns in Mr. Hunter's field, and how many of the item a spawn uses -- see {@link HunterBaitProperties}. */
+    public static final DataMapType<Item, net.scruffy.dermicraft.property.HunterBaitProperties> HUNTER_BAIT =
+            DataMapType.builder(
+                            ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "hunter_bait"),
+                            Registries.ITEM,
+                            net.scruffy.dermicraft.property.HunterBaitProperties.CODEC
+                    )
+                    // Synced: the bait slots check it on the client too, or a bait could not be placed by hand.
+                    .synced(net.scruffy.dermicraft.property.HunterBaitProperties.CODEC, false)
+                    .build();
+
     @SubscribeEvent
     public static void register(RegisterDataMapTypesEvent event) {
         event.register(BIOFUELS);
@@ -126,5 +131,6 @@ public class ModDataMaps {
         event.register(WORK_SPEED_MODULE_PROPERTIES);
         event.register(KEEP_ON_DEATH_MODULE_PROPERTIES);
         event.register(CAPACITY_MODULE_PROPERTIES);
+        event.register(HUNTER_BAIT);
     }
 }

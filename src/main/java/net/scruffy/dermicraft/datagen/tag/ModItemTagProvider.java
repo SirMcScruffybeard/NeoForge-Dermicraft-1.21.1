@@ -35,6 +35,13 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.PRIMITIVE_SCALPEL.get())
         ;
 
+        tag(ModTags.Items.HUNTER_WEAPONS)
+                .addTag(ItemTags.SWORDS)
+                .addTag(ItemTags.AXES)
+                .add(ModItems.SUNDER.get())
+                .add(ModItems.SHATTER.get())
+        ;
+
         tag(ModTags.Items.INJECTION_TOOLS)
                 .add(ModItems.SYRINGE.get())
                 .add(ModItems.PRIMITIVE_SYRINGE.get())

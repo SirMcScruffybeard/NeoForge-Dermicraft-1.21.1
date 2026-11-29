@@ -36,6 +36,8 @@ final class StatDefaults {
     static final double[] HUNTER_DAMAGE = {8, 12, 16, 24};        // damage per Mr. Hunter hit per tier, in half hearts: a 20 HP mob falls in 3, 2, 2, 1 hits
     static final double[] HUNTER_HITS_PER_CYCLE = {1, 2, 3, 4};   // mobs Mr. Hunter hits per work cycle per tier
     static final double HUNTER_FUEL_STEPS_PER_HIT = 1;            // fuel steps each Mr. Hunter hit costs
+    static final double[] HUNTER_POPULATION_CAP = {4, 8, 12, 16}; // most hostile mobs Mr. Hunter's bait will let stand in its field, per tier
+    static final double HUNTER_WEAPON_WEAR_PER_HIT = 1;           // durability a Hunter hit takes from its weapon
     static final double[] FIELD_DISTANCE = {8, 12, 16, 20};
     static final double[] FIELD_HEIGHT = {9, 13, 17, 21};        // tallest a farm machine's work volume may be, per tier (Overgrowth adds none)      // furthest a farm machine's field may sit from it, per tier
 
@@ -74,6 +76,7 @@ final class StatDefaults {
             SIMPLE_MACHINE_MAX_HEALTH, SIMPLE_MACHINE_TANK_CAPACITY_MB, SIMPLE_MACHINE_PASSIVE_YIELD,
             SKIN_TANK_CAPACITY_MB, CRAW_STACKS, FIELD_SIZE, FIELD_DISTANCE, FIELD_HEIGHT, INPUT_SLOTS, LOGS_PER_FUEL_STEP,
             HUNTER_DAMAGE, HUNTER_HITS_PER_CYCLE, HUNTER_FUEL_STEPS_PER_HIT,
+            HUNTER_POPULATION_CAP, HUNTER_WEAPON_WEAR_PER_HIT,
             OVERGROWTH_PERCENT, OVERGROWTH_MAX_LEVEL,
             HUNGER_DAMAGE_PER_CYCLE, UNFUELED_SPEED,
             EVOLUTION_TIER_SECONDS, EVOLUTION_HAZARD_NEW_SECONDS, EVOLUTION_HAZARD_UPGRADE_SECONDS,

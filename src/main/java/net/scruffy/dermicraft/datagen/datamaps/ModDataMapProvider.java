@@ -281,6 +281,15 @@ public class ModDataMapProvider extends DataMapProvider {
                 .add(getResourceLocation(ModItems.WORK_SPEED_MODULE), new WorkSpeedModuleProperties(1.25f), false)
                 ;
 
+        // Mr. Hunter's baits. Each is the mob's own drop (rotten flesh, bone, spider eye, slime ball), so it is the same bait a
+        // player would expect. Gunpowder (creeper), ender pearl (enderman) and the Nether baits wait for the Stealth and Gate modules.
+        this.builder(ModDataMaps.HUNTER_BAIT)
+                .add(getResourceLocation(Items.ROTTEN_FLESH), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.ZOMBIE), false)
+                .add(getResourceLocation(Items.BONE), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.SKELETON), false)
+                .add(getResourceLocation(Items.SPIDER_EYE), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.SPIDER), false)
+                .add(getResourceLocation(Items.SLIME_BALL), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.SLIME), false)
+                ;
+
         this.builder(ModDataMaps.KEEP_ON_DEATH_MODULE_PROPERTIES)
                 .add(getResourceLocation(ModItems.SALVAGE_MODULE), new KeepOnDeathModuleProperties(true), false)
                 .add(getResourceLocation(ModItems.ANCHOR_MODULE), new KeepOnDeathModuleProperties(false), false)
@@ -300,6 +309,10 @@ public class ModDataMapProvider extends DataMapProvider {
 
     private static ResourceLocation getResourceLocation(net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> item) {
         return BuiltInRegistries.ITEM.getKey(item.get());
+    }
+
+    private static ResourceLocation getResourceLocation(net.minecraft.world.item.Item item) {
+        return BuiltInRegistries.ITEM.getKey(item);
     }
 
     private static ResourceLocation getResourceLocation(EntityType<?> entityType) {

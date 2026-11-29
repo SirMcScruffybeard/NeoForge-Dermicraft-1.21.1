@@ -15,6 +15,7 @@ record StatValues(
         double[] simpleMachineMaxHealth, double[] simpleMachineTankCapacityMb, double[] simpleMachinePassiveYield,
         double[] skinTankCapacityMb, double[] crawStacks, double[] fieldSize, double[] fieldDistance, double[] fieldHeight, double[] inputSlots, double logsPerFuelStep,
         double[] hunterDamage, double[] hunterHitsPerCycle, double hunterFuelStepsPerHit,
+        double[] hunterPopulationCap, double hunterWeaponWearPerHit,
         double overgrowthPercent, int overgrowthMaxLevel,
         int hungerDamagePerCycle, float unfueledSpeed,
         double[] evolutionTierSeconds, double evolutionHazardNewSeconds, double evolutionHazardUpgradeSeconds,

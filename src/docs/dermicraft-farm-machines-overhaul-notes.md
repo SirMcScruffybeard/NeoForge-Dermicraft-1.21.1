@@ -475,3 +475,33 @@ Decided with the user. Not built yet.
 **Still open from the first set of questions:** Sunder in the weapon tag; fuel per spawn; the Population tab's rules.
 
 **Standing note:** before the farming machine overhaul is considered done, audit that everything the user wants to be configurable is configurable (every new number, per machine).
+
+### Mr. Hunter pass 2: more decisions (2026-11-28, later)
+- **Population tab rule:** the cap counts **all hostile mobs in the field**, by how many exist and not by how they came to exist (natural spawns count). It **scales with the tier** (a config table like the other stats).
+- **Sunder and Shatter go in the `dermicraft:hunter_weapons` tag** to try.
+- **What the code says about wear (checked 2026-11-28):**
+  - The gadget body is safe. Gadget HP (the stack's damage value) only changes when the gadget is dropped (`GadgetEvents`); Sunder's hit wears the *chain* and Shatter's combat hook wears the *head*, and nothing in an attack calls `hurtAndBreak` on the body.
+  - Shatter's wear runs on `LivingDamageEvent.Post` and reads the damage source's weapon, so it works with the weapon in the fake player's hand.
+  - Sunder's wear and its bleed and ignite rolls live in `SunderItem#hurtEnemy`, which only runs on a real attack, not on a direct `hurt`. Hunter must call `stack.hurtEnemy(target, fakePlayer)` after a hit or Sunder's chain would never wear and its on-hit effects would never fire. (Its decapitation and loot and XP bonuses already work: they are drop events that read the source's weapon.)
+  - Both parts **break outright and vanish** at max damage (`wearChain`, `wearHead`); they do not stop at 1 like the sword and axe rule. A guard that skips the weapon when its part has one hit left is proposed, not decided.
+- **Fuel per baited spawn:** configurable, one fuel unit (step) per spawn by default (user, 2026-11-28).
+- **Part guard (Sunder and Shatter): one code path.** Both gadgets expose the mounted part the same way (`SunderItem.mountedChain` and `ShatterItem.mountedHead`, both public static, both returning `HeldItemData`) and both wear it by 1 per hit, so one helper serves both: pick the accessor by item type, then the same check (the part has no more than one hit left means the weapon is skipped for that hit, and the part keeps its last point). No second copy of the logic is needed, so it is not deferred to the gadget overhaul. A gadget with no part mounted just works at tier damage plus its own base attack.
+
+## Mr. Hunter: Gate modules and the Stealth module (2026-11-28, design only)
+Decided with the user (not built):
+- **Three Gate modules: Overworld Gate, Nether Gate, End Gate.** Each blocks natural spawns of mobs outside its dimension's pool in the Hunter's box and allows that pool's mobs to be spawned (bait) in any dimension. Endermen are never blocked by any Gate (they spawn naturally in all three). The Overworld Gate is also meant for mods that add dimensions. A Gate does nothing used alone in its own home dimension.
+- **Pools:** two or three tags (editable by datapacks): Nether pool (ghast, zombified piglin, magma cube, piglin, piglin brute, hoglin, blaze, wither skeleton), End pool (shulker, endermite), Overworld pool (the usual overworld monsters). Nature in vanilla only picks from the current dimension's spawn list, so Gate mobs are **bait-only** (no free spawns); the Gate unlocks their baits.
+- **Zombification fix:** mobs that zombify outside the Nether (piglins, hoglins) are spawned immune to it.
+- **Stealth module (replaces the "creeper module" idea):** clears the "who hurt me" data of every mob the Hunter hits, and stops a creeper's explosion when it is damaged in the field. It affects all mobs, so ranged mobs (skeletons, blazes, ghasts) stop retaliating, and it may be useful outside Hunter later.
+- **Progression:** the baits and the Gate recipes are dimension-gated, so a dimension's drops (blaze rods, ghast tears, magma cream, wither skulls, shulker shells) still need that dimension's materials to unlock. Recipes and the exact bait list are still to be decided.
+- **Open:** whether Gates are inclusive or exclusive (the assistant recommends exclusive, with the union of installed Gates).
+- **Gates are exclusive (user, 2026-11-28):** with Gates installed, only the union of the installed Gates' pools (plus endermen) spawns naturally in the box; with no Gate nothing changes. Only natural spawns are blocked (spawner blocks, spawn eggs and the machine's own bait spawns still work). A Gate alone in its home dimension has nothing to block and unlocks nothing new; home-dimension baits need no Gate; a foreign Gate unlocks that dimension's baits. Installing a Gate plus the Overworld Gate in the Overworld allows both pools.
+
+### Mr. Hunter pass 2a built (2026-11-28)
+
+Weapon slot, bait, Population tab and config are in; Gates and Stealth (pass 2b) are not. Compiles and datagen ran; untested in game.
+
+- **Weapon slot** (Home tab, above the XP slot): items in tag `dermicraft:hunter_weapons` (swords, axes, Sunder, Shatter). The weapon sits in the fake player's hand for each hit; its attack-damage modifiers add to the tier's damage, then enchantments (Sharpness, Smite, Bane) apply. An ordinary weapon is worn by `hunterWeaponWearPerHit` (default 1) and is not used once 1 durability is left. Sunder gets a real `hurtEnemy` (bleed, ignite, chain wear); Shatter wears from its existing combat event. Both stop being used when their part has 1 point left. One shared helper, `util/HunterWeapons`, covers all of it.
+- **Bait** (the input row, 3/6/9/12 slots by tier): data map `dermicraft:hunter_bait` (item -> `mob`, optional `mobs` per spawn event, `items` used per event, `fuel_steps` per event; all default 1). Starting list: rotten flesh -> zombie, bone -> skeleton, spider eye -> spider, slime ball -> slime. One spawn a cycle, only by the natural spawn rules (spawner-type check, so a zombie needs the dark the machine does not light), items and fuel spent only when a mob really appears. No config numbers for spawning: all three costs live in the data map (changed 2026-11-28). A batch clamps to the room the Population cap leaves; items and fuel are spent once, in full, if at least one mob appears.
+- **Population tab**: the cap counts every hostile mob in the field however it got there. Player sets it 0 to the tier's ceiling (`hunterPopulationCap`, default 4/8/12/16, Overgrowth adds); a new machine starts at 4.
+- Not done yet: zombification immunity (needs Nether baits), Gates, Stealth, enderman interdiction, recipes for any of them.

@@ -94,6 +94,16 @@ public final class SimpleMachineStats {
         return Math.max(1, StatTable.toInt(value(StatConfig.getCurrent().hunterHitsPerCycle(), state)));
     }
 
+    /** The most hostile mobs Mr. Hunter's bait lets stand in its field at this tier (the player may set it lower). */
+    public static int getHunterPopulationCap(EvolutionStateData state) {
+        return Math.max(0, StatTable.toInt(value(StatConfig.getCurrent().hunterPopulationCap(), state)));
+    }
+
+    /** Durability a Mr. Hunter hit takes from its weapon. */
+    public static int getHunterWeaponWearPerHit() {
+        return Math.max(1, StatTable.toInt(StatConfig.getCurrent().hunterWeaponWearPerHit()));
+    }
+
     /** How many fuel steps each of Mr. Hunter's hits costs (a server config number, the same at every tier). */
     public static float getHunterFuelStepsPerHit() {
         return (float) StatConfig.getCurrent().hunterFuelStepsPerHit();

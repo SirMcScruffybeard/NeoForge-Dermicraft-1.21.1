@@ -23,8 +23,8 @@ public enum MachineStatKey {
     MR_FARMER("mr_farmer", MachineFamily.FARM),
     MR_SHEPHERD("mr_shepherd", MachineFamily.FARM),
     MR_LOGGER("mr_logger", MachineFamily.FARM),
-    /** No input row yet: its config section leaves out {@code inputSlots} until it has something to put in one. */
-    MR_HUNTER("mr_hunter", MachineFamily.FARM, false);
+    /** Its input row is the bait. */
+    MR_HUNTER("mr_hunter", MachineFamily.FARM);
 
     private final String SECTION_NAME;
     @Nullable

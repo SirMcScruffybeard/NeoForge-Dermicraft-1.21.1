@@ -7,8 +7,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -28,6 +36,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.scruffy.dermicraft.block.ModBlocks;
 import net.scruffy.dermicraft.block.entity.ModBlockEntities;
 import net.scruffy.dermicraft.block.entity.custom.base.AbstractFarmBlockEntity;
+import net.scruffy.dermicraft.datagen.datamaps.ModDataMaps;
 import net.scruffy.dermicraft.datagen.tag.ModTags;
 import net.scruffy.dermicraft.event.HunterKillEvents;
 import net.scruffy.dermicraft.fluid.ModFluids;
@@ -37,7 +46,9 @@ import net.scruffy.dermicraft.machine.SimpleMachineStats;
 import net.scruffy.dermicraft.screen.custom.mr_hunter.MrHunterMenu;
 import net.scruffy.dermicraft.tank.DroolingTank;
 import net.scruffy.dermicraft.tank.ModFluidTank;
+import net.scruffy.dermicraft.property.HunterBaitProperties;
 import net.scruffy.dermicraft.util.DrainOnlyFluidHandler;
+import net.scruffy.dermicraft.util.HunterWeapons;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -51,8 +62,10 @@ import java.util.UUID;
  * its XP. {@link HunterKillEvents} hands that loot to the output buffer and the XP to the XP tank (Knowledge Colloid, as Mr.
  * Shepherd's), so nothing lands on the ground unless the buffer is full.
  *
- * <p>It works a box, like Mr. Shepherd's pen (width, length, height; the box starts at the machine's own layer). It has no
- * input row yet and produces no light. It stops when its fuel runs out. It never hits a player, a boss or anything in the
+ * <p>It works a box, like Mr. Shepherd's pen (width, length, height; the box starts at the machine's own layer) and produces no
+ * light. It stops when its fuel runs out. A weapon in its weapon slot adds its damage to every hit (see {@link HunterWeapons}),
+ * and bait in its input row makes mobs spawn in the box, one a cycle, while fewer hostile mobs than the population cap stand
+ * there. It never hits a player, a boss or anything in the
  * {@link ModTags.EntityTypes#HUNTER_IGNORES} tag, and "hostile" means the game's own {@link Enemy} (monsters, slimes, ghasts,
  * phantoms, hoglins and the like), so animals, villagers and golems are safe.
  */
@@ -63,7 +76,12 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
     // The XP tank is Mr. Shepherd's, the same lock to Knowledge Colloid and the same one bucket: a catch-tray, not a store.
     private static final int XP_TANK_CAPACITY = ModFluidTank.BUCKET_VOLUME;
     private static final int XP_SLOT_INDEX = 1 + BUFFER_SLOT_COUNT;
-    private static final int INVENTORY_SIZE = XP_SLOT_INDEX + 1;
+    /** The weapon slot: one weapon from the {@link ModTags.Items#HUNTER_WEAPONS} tag, held in the fake player's hand for every hit. */
+    public static final int WEAPON_SLOT_INDEX = XP_SLOT_INDEX + 1;
+    private static final int INVENTORY_SIZE = WEAPON_SLOT_INDEX + 1;
+    // The population cap a new Hunter starts on, below its tier's largest so the player has room to turn it up.
+    private static final int DEFAULT_POPULATION_CAP = 4;
+    private static final int SPAWN_ATTEMPTS = 10;
     // 1:1 with the Knowledge Vat and Mr. Shepherd, so XP is worth the same fluid wherever it is gathered.
     private static final int MB_PER_XP_POINT = 1;
 
@@ -75,6 +93,7 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
     private final IFluidHandler XP_DRAIN = new DrainOnlyFluidHandler(XP_TANK);
 
     private int waveTimer = 0;
+    private int populationCap = DEFAULT_POPULATION_CAP;
 
     public MrHunterBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.MR_HUNTER_BE.get(), pos, blockState, INVENTORY_SIZE, 1, BUFFER_SLOT_COUNT);
@@ -105,11 +124,37 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
         return XP_TANK;
     }
 
-    // ---- No input row (yet) ---------------------------------------------------------------------------
+    // ---- Population cap -----------------------------------------------------------------------------
 
+    public int getPopulationCap() {
+        return populationCap;
+    }
+
+    /** The tier's ceiling on the cap the player may select (the config's table, plus Overgrowth). */
+    public int getMaxPopulationCap() {
+        return SimpleMachineStats.getHunterPopulationCap(getEvolutionState());
+    }
+
+    /** Steps the player's selection, 0 (no baiting) to the tier's ceiling; updateBlock() so the readout changes live. */
+    public void changePopulationCap(int delta) {
+        int updated = Math.max(0, Math.min(getMaxPopulationCap(), populationCap + delta));
+        if (updated == populationCap) return;
+        populationCap = updated;
+        setChanged();
+        updateBlock();
+    }
+
+    // ---- The input row is the bait ------------------------------------------------------------------
+
+    /** Only an item with a {@code hunter_bait} entry goes in the bait row. */
     @Override
     protected boolean isInputItemValid(ItemStack stack) {
-        return false;
+        return getBait(stack) != null;
+    }
+
+    @Nullable
+    private static HunterBaitProperties getBait(ItemStack stack) {
+        return stack.isEmpty() ? null : stack.getItemHolder().getData(ModDataMaps.HUNTER_BAIT);
     }
 
     // ---- Work -------------------------------------------------------------------------------------------
@@ -139,7 +184,10 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
             struck++;
         }
 
-        if (struck > 0) {
+        // One baited spawn a cycle, after the hits, so a cycle that clears the field also refills it.
+        boolean spawned = spawnBaited(serverLevel);
+
+        if (struck > 0 || spawned) {
             tickGradualProgress(currentWaveStepTicks()); // a cycle that struck is real production toward an evolution
             setChanged();
         }
@@ -171,13 +219,102 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
         FakePlayer hunter = FakePlayerFactory.get(level, HUNTER_PROFILE);
         hunter.setPos(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5);
 
+        // The weapon goes in the fake player's hand for the hit, the same stack as the slot's so what it does to itself (Sunder's
+        // chain, Shatter's head) lands on the stack the player sees. It goes in the inventory directly: setItemInHand would
+        // play an equip sound on every hit.
+        ItemStack weapon = INVENTORY.getStackInSlot(WEAPON_SLOT_INDEX);
+        int wear = SimpleMachineStats.getHunterWeaponWearPerHit();
+        boolean armed = HunterWeapons.isUsable(weapon, wear);
+        int hand = hunter.getInventory().selected;
+        hunter.getInventory().items.set(hand, armed ? weapon : ItemStack.EMPTY);
+
         HunterKillEvents.begin(this, target);
         try {
+            DamageSource source = level.damageSources().playerAttack(hunter);
             target.invulnerableTime = 0;
-            target.hurt(level.damageSources().playerAttack(hunter), damage);
+            target.hurt(source, armed ? HunterWeapons.getHitDamage(level, weapon, target, source, damage) : damage);
+            if (armed) {
+                HunterWeapons.afterHit(weapon, target, hunter, wear);
+                setChanged();
+                updateBlock(); // the slot shows the weapon's wear
+            }
         } finally {
             HunterKillEvents.end();
+            hunter.getInventory().items.set(hand, ItemStack.EMPTY);
         }
+    }
+
+    // ---- Bait ---------------------------------------------------------------------------------------------
+
+    /**
+     * One baited spawn event, if the field is under the population cap and there is bait and fuel for it: the first bait stack with
+     * enough items makes the bait's number of mobs (clamped to the room the cap leaves) at random places in the box, by the natural
+     * spawn rules (so a zombie needs the dark the machine does not light). The bait's items and fuel steps are spent once, in full,
+     * and only if at least one mob really appeared. All the numbers come from the bait's data map entry.
+     */
+    private boolean spawnBaited(ServerLevel level) {
+        int room = Math.min(populationCap, getMaxPopulationCap()) - countHostiles(level);
+        if (room <= 0) return false;
+        if (!FUEL_TANK.hasEnoughFuel(fuelPerStep())) return false;
+
+        for (int slot = 0; slot < INPUT_INVENTORY.getSlots(); slot++) {
+            ItemStack stack = INPUT_INVENTORY.getStackInSlot(slot);
+            HunterBaitProperties bait = getBait(stack);
+            if (bait == null || stack.getCount() < bait.items()) continue;
+
+            int made = 0;
+            for (int i = 0; i < Math.min(bait.mobs(), room); i++) {
+                if (trySpawn(level, bait.mob())) made++;
+            }
+            if (made == 0) return false; // no room this cycle: try again next one, nothing spent
+            INPUT_INVENTORY.extractItem(slot, bait.items(), false);
+            burnFuel(bait.fuelSteps());
+            return true;
+        }
+        return false;
+    }
+
+    /** Every hostile mob standing in the field, however it got there (the cap counts what is there, not what the bait made). */
+    private int countHostiles(ServerLevel level) {
+        return level.getEntitiesOfClass(LivingEntity.class, getVolumeBox(),
+                mob -> mob instanceof Enemy && !(mob instanceof Player) && mob.isAlive()).size();
+    }
+
+    /** Makes one mob of this type at a random legal spot in the box; false if none of a few tries found one. */
+    private boolean trySpawn(ServerLevel level, EntityType<?> type) {
+        AABB box = getVolumeBox();
+        RandomSource random = level.getRandom();
+        int height = Math.max(1, (int) box.getYsize());
+
+        for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
+            BlockPos pos = BlockPos.containing(
+                    box.minX + random.nextDouble() * box.getXsize(),
+                    box.minY + random.nextInt(height),
+                    box.minZ + random.nextDouble() * box.getZsize());
+            if (!level.isLoaded(pos)) continue;
+            if (!SpawnPlacements.isSpawnPositionOk(type, level, pos)) continue;
+            if (!SpawnPlacements.checkSpawnRules(castType(type), level, MobSpawnType.SPAWNER, pos, random)) continue;
+
+            Entity created = type.create(level);
+            if (!(created instanceof Mob mob)) {
+                if (created != null) created.discard();
+                return false; // a bait for something that is not a mob is a data pack mistake: spend nothing
+            }
+            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+            if (!level.noCollision(mob) || !mob.checkSpawnObstruction(level)) {
+                mob.discard();
+                continue;
+            }
+            EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), MobSpawnType.SPAWNER, null);
+            level.addFreshEntityWithPassengers(mob);
+            return true;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Entity> EntityType<T> castType(EntityType<?> type) {
+        return (EntityType<T>) type;
     }
 
     // ---- What a kill hands the machine (called from HunterKillEvents) -------------------------------------
@@ -256,6 +393,7 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
             channels.add(fuelChannel());
         }
         if (exposeItem) {
+            channels.add(inputChannel("bait", "Bait")); // without it nothing spawns, but the machine still hunts
             channels.add(new Channel.ItemChannel("output", Component.literal("Output Buffer"), Channel.IO.OUT, BUFFER_CHANNEL));
         }
         if (exposeFluid) {
@@ -269,12 +407,14 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("xp_tank", XP_TANK.writeToNBT(registries, new CompoundTag()));
+        tag.putInt("populationCap", populationCap);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("xp_tank")) XP_TANK.readFromNBT(registries, tag.getCompound("xp_tank"));
+        if (tag.contains("populationCap")) populationCap = tag.getInt("populationCap");
     }
 
     @Nullable

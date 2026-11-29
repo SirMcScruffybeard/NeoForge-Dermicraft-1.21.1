@@ -1,0 +1,16 @@
+{
+  "values": {
+    "minecraft:bone": {
+      "mob": "minecraft:skeleton"
+    },
+    "minecraft:rotten_flesh": {
+      "mob": "minecraft:zombie"
+    },
+    "minecraft:slime_ball": {
+      "mob": "minecraft:slime"
+    },
+    "minecraft:spider_eye": {
+      "mob": "minecraft:spider"
+    }
+  }
+}

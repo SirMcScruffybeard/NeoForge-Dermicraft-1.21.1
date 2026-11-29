@@ -71,6 +71,9 @@ public class ModTags {
         public static final TagKey<Item> INJECTION_TOOLS = createTag("injection_tools");
         public static final TagKey<Item> SUTURE_TOOLS = createTag("suture_tools");
 
+        /** What may go in Mr. Hunter's weapon slot: every sword and axe, plus Sunder and Shatter. Add an item here (or in a datapack) to allow it. */
+        public static final TagKey<Item> HUNTER_WEAPONS = createTag("hunter_weapons");
+
 
         public static final TagKey<Item> ANIMAL_MEATS = createTag("animal_meats");
 
