@@ -115,7 +115,14 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.ANCHOR_MODULE.get())
                 .add(ModItems.CAPACITY_MODULE.get())
                 .add(ModItems.SMELTING_MODULE.get())
+                .add(ModItems.GATE_MODULE_FRAME.get())
+                .addTag(ModTags.Items.MODULE_GATE)
         ;
+
+        tag(ModTags.Items.MODULE_GATE)
+                .add(ModItems.OVERWORLD_GATE_MODULE.get())
+                .add(ModItems.NETHER_GATE_MODULE.get())
+                .add(ModItems.END_GATE_MODULE.get());
 
         // Hazard modules by kind: the six variants of each (see HazardModuleVariant).
         for (HazardModuleVariant variant : HazardModuleVariant.values()) {

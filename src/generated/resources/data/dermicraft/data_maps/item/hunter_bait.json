@@ -3,14 +3,49 @@
     "minecraft:bone": {
       "mob": "minecraft:skeleton"
     },
+    "minecraft:crimson_fungus": {
+      "mob": "minecraft:hoglin"
+    },
+    "minecraft:ender_pearl": {
+      "mob": "minecraft:enderman"
+    },
+    "minecraft:fermented_spider_eye": {
+      "mob": "minecraft:witch"
+    },
+    "minecraft:gold_ingot": {
+      "mob": "minecraft:piglin"
+    },
+    "minecraft:gold_nugget": {
+      "mob": "minecraft:zombified_piglin"
+    },
+    "minecraft:golden_sword": {
+      "mob": "minecraft:piglin_brute"
+    },
+    "minecraft:gunpowder": {
+      "mob": "minecraft:creeper",
+      "mobs": 2
+    },
+    "minecraft:magma_cream": {
+      "mob": "minecraft:magma_cube"
+    },
+    "minecraft:phantom_membrane": {
+      "mob": "minecraft:phantom",
+      "mobs": 3
+    },
     "minecraft:rotten_flesh": {
       "mob": "minecraft:zombie"
+    },
+    "minecraft:shulker_shell": {
+      "mob": "minecraft:shulker"
     },
     "minecraft:slime_ball": {
       "mob": "minecraft:slime"
     },
     "minecraft:spider_eye": {
       "mob": "minecraft:spider"
+    },
+    "minecraft:wither_skeleton_skull": {
+      "mob": "minecraft:wither_skeleton"
     }
   }
 }

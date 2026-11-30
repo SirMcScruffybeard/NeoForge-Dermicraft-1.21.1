@@ -38,7 +38,11 @@ import net.scruffy.dermicraft.block.entity.ModBlockEntities;
 import net.scruffy.dermicraft.block.entity.custom.base.AbstractFarmBlockEntity;
 import net.scruffy.dermicraft.datagen.datamaps.ModDataMaps;
 import net.scruffy.dermicraft.datagen.tag.ModTags;
+import net.scruffy.dermicraft.event.HunterGateEvents;
 import net.scruffy.dermicraft.event.HunterKillEvents;
+import net.scruffy.dermicraft.util.HunterGate;
+import net.minecraft.world.entity.monster.hoglin.Hoglin;
+import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.scruffy.dermicraft.fluid.ModFluids;
 import net.scruffy.dermicraft.interfaces.Channel;
 import net.scruffy.dermicraft.machine.MachineStatKey;
@@ -52,7 +56,9 @@ import net.scruffy.dermicraft.util.HunterWeapons;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -157,6 +163,54 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
         return stack.isEmpty() ? null : stack.getItemHolder().getData(ModDataMaps.HUNTER_BAIT);
     }
 
+    // ---- Gates --------------------------------------------------------------------------------------------
+
+    /** The general Module slots take Gate modules as well as Work Speed Modules. */
+    @Override
+    protected boolean isModuleItemValid(ItemStack stack) {
+        return super.isModuleItemValid(stack) || stack.is(ModTags.Items.MODULE_GATE);
+    }
+
+    /** The Gates in the Module slots (each world at most once). */
+    public Set<HunterGate> getInstalledGates() {
+        Set<HunterGate> gates = EnumSet.noneOf(HunterGate.class);
+        for (int slot = 0; slot < MODULE_INVENTORY.getSlots(); slot++) {
+            HunterGate gate = HunterGate.fromStack(MODULE_INVENTORY.getStackInSlot(slot));
+            if (gate != null) gates.add(gate);
+        }
+        return gates;
+    }
+
+    /**
+     * Whether this Hunter's Gates stop a natural spawn of this type at this spot: it has to be inside the box, and the type
+     * outside every installed Gate's pool (and not always allowed). A Hunter with no Gate stops nothing; one without fuel
+     * still does, since the Gates are not a work step.
+     */
+    public boolean blocksNaturalSpawn(EntityType<?> type, double x, double y, double z) {
+        if (level == null || !getVolumeBox().contains(x, y, z)) return false;
+        Set<HunterGate> gates = getInstalledGates();
+        return !gates.isEmpty() && !HunterGate.allowsNaturalSpawn(gates, type);
+    }
+
+    // The registry lets the spawn event find the Hunters of a dimension without scanning every block entity.
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) HunterGateEvents.register(this, level.dimension());
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level != null && !level.isClientSide) HunterGateEvents.unregister(this, level.dimension());
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        if (level != null && !level.isClientSide) HunterGateEvents.unregister(this, level.dimension());
+        super.onChunkUnloaded();
+    }
+
     // ---- Work -------------------------------------------------------------------------------------------
 
     @Override
@@ -257,10 +311,13 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
         if (room <= 0) return false;
         if (!FUEL_TANK.hasEnoughFuel(fuelPerStep())) return false;
 
+        Set<HunterGate> gates = getInstalledGates();
         for (int slot = 0; slot < INPUT_INVENTORY.getSlots(); slot++) {
             ItemStack stack = INPUT_INVENTORY.getStackInSlot(slot);
             HunterBaitProperties bait = getBait(stack);
             if (bait == null || stack.getCount() < bait.items()) continue;
+            // A bait for a mob of another world needs that world's Gate; this world's own mobs need none.
+            if (!HunterGate.allowsBait(gates, level.dimension(), bait.mob())) continue;
 
             int made = 0;
             for (int i = 0; i < Math.min(bait.mobs(), room); i++) {
@@ -300,6 +357,9 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
                 if (created != null) created.discard();
                 return false; // a bait for something that is not a mob is a data pack mistake: spend nothing
             }
+            // Piglins and hoglins would turn into zombified ones outside the Nether; a baited one is spawned immune.
+            if (mob instanceof AbstractPiglin piglin) piglin.setImmuneToZombification(true);
+            if (mob instanceof Hoglin hoglin) hoglin.setImmuneToZombification(true);
             mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0f);
             if (!level.noCollision(mob) || !mob.checkSpawnObstruction(level)) {
                 mob.discard();

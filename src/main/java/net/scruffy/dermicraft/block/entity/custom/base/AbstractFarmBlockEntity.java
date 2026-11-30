@@ -115,8 +115,7 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     // General Module slots: their own handler, sized by the tier (see EvolvingMachineBlockEntity#getModuleSlotCount). Only
     // Work Speed Modules do anything on a farm machine today, so they are the only ones the slots take. Evolution Modules
     // go in the dedicated Evolution slot (EVOLUTION_INVENTORY, in the engine).
-    protected final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(),
-            stack -> stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULE_WORK_SPEED));
+    protected final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(), this::isModuleItemValid);
     private boolean moduleTabActive = false;
     private int requestedTab = 0;
     // The input row: the seeds (Farmer), saplings (Logger) or feed (Shepherd) the machine works with, as visible slots the
@@ -291,6 +290,11 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     @Override
     public ItemStackHandler getModuleInventory() {
         return MODULE_INVENTORY;
+    }
+
+    /** Which items the general Module slots take: Work Speed Modules, plus whatever a machine adds (Mr. Hunter's Gates). */
+    protected boolean isModuleItemValid(ItemStack stack) {
+        return stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULE_WORK_SPEED);
     }
 
     /** The tab the next menu opens on (set by the block when a Module is right-clicked); read once by the menu. */

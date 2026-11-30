@@ -17,6 +17,7 @@ import net.scruffy.dermicraft.item.custom.module.HazardModuleVariant;
 import net.scruffy.dermicraft.property.BiofuelProperties;
 import net.scruffy.dermicraft.property.ChainProperties;
 import net.scruffy.dermicraft.property.EdibleFluidProperties;
+import net.scruffy.dermicraft.property.HunterBaitProperties;
 import net.scruffy.dermicraft.property.ShatterHeadProperties;
 import net.scruffy.dermicraft.property.CapacityModuleProperties;
 import net.scruffy.dermicraft.property.KeepOnDeathModuleProperties;
@@ -281,13 +282,25 @@ public class ModDataMapProvider extends DataMapProvider {
                 .add(getResourceLocation(ModItems.WORK_SPEED_MODULE), new WorkSpeedModuleProperties(1.25f), false)
                 ;
 
-        // Mr. Hunter's baits. Each is the mob's own drop (rotten flesh, bone, spider eye, slime ball), so it is the same bait a
-        // player would expect. Gunpowder (creeper), ender pearl (enderman) and the Nether baits wait for the Stealth and Gate modules.
+        // Mr. Hunter's baits, one item per mob (the map is keyed by item). Mostly the mob's own drop; the Nether and End baits
+        // need that world's Gate outside it. Blaze rod (blaze) and ghast tear (ghast) wait for the Stealth module, since a hit
+        // blaze or ghast would otherwise hit back. No bait for the endermite or the variants without an item of their own.
         this.builder(ModDataMaps.HUNTER_BAIT)
-                .add(getResourceLocation(Items.ROTTEN_FLESH), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.ZOMBIE), false)
-                .add(getResourceLocation(Items.BONE), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.SKELETON), false)
-                .add(getResourceLocation(Items.SPIDER_EYE), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.SPIDER), false)
-                .add(getResourceLocation(Items.SLIME_BALL), net.scruffy.dermicraft.property.HunterBaitProperties.of(EntityType.SLIME), false)
+                .add(getResourceLocation(Items.GUNPOWDER), new HunterBaitProperties(EntityType.CREEPER, 2, 1, 1f), false)
+                .add(getResourceLocation(Items.PHANTOM_MEMBRANE), new HunterBaitProperties(EntityType.PHANTOM, 3, 1, 1f), false)
+                .add(getResourceLocation(Items.FERMENTED_SPIDER_EYE), HunterBaitProperties.of(EntityType.WITCH), false)
+                .add(getResourceLocation(Items.GOLD_NUGGET), HunterBaitProperties.of(EntityType.ZOMBIFIED_PIGLIN), false)
+                .add(getResourceLocation(Items.GOLD_INGOT), HunterBaitProperties.of(EntityType.PIGLIN), false)
+                .add(getResourceLocation(Items.GOLDEN_SWORD), HunterBaitProperties.of(EntityType.PIGLIN_BRUTE), false)
+                .add(getResourceLocation(Items.CRIMSON_FUNGUS), HunterBaitProperties.of(EntityType.HOGLIN), false)
+                .add(getResourceLocation(Items.MAGMA_CREAM), HunterBaitProperties.of(EntityType.MAGMA_CUBE), false)
+                .add(getResourceLocation(Items.WITHER_SKELETON_SKULL), HunterBaitProperties.of(EntityType.WITHER_SKELETON), false)
+                .add(getResourceLocation(Items.SHULKER_SHELL), HunterBaitProperties.of(EntityType.SHULKER), false)
+                .add(getResourceLocation(Items.ENDER_PEARL), HunterBaitProperties.of(EntityType.ENDERMAN), false)
+                .add(getResourceLocation(Items.ROTTEN_FLESH), HunterBaitProperties.of(EntityType.ZOMBIE), false)
+                .add(getResourceLocation(Items.BONE), HunterBaitProperties.of(EntityType.SKELETON), false)
+                .add(getResourceLocation(Items.SPIDER_EYE), HunterBaitProperties.of(EntityType.SPIDER), false)
+                .add(getResourceLocation(Items.SLIME_BALL), HunterBaitProperties.of(EntityType.SLIME), false)
                 ;
 
         this.builder(ModDataMaps.KEEP_ON_DEATH_MODULE_PROPERTIES)

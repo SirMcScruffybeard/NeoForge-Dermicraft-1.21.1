@@ -155,6 +155,9 @@ public class ModTags {
         // slot -- competes with every other Module for the same slot(s), not a dedicated reservation.
         public static final TagKey<Item> MODULE_SMELTING = createTag("module/smelting");
 
+        // Mr. Hunter's Gate modules (Overworld, Nether, End); which one is which comes from HunterGate, not a data map.
+        public static final TagKey<Item> MODULE_GATE = createTag("module/gate");
+
         private static TagKey<Item> createTag(String name) {
             return ItemTags.create(ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, name));
         }
@@ -169,6 +172,14 @@ public class ModTags {
         /** Hostile mobs Mr. Hunter never hits: bosses (the common {@code c:bosses} tag) and the Warden. Add an entity type here
          * (or in a datapack) to make Hunter leave it alone. */
         public static final TagKey<EntityType<?>> HUNTER_IGNORES = createTag("hunter_ignores");
+
+        /** The hostile mobs each Gate module of Mr. Hunter stands for (see {@code HunterGate}). A data pack can add a modded
+         * dimension's mobs to the Overworld pool (the Overworld Gate is the one meant for modded dimensions). */
+        public static final TagKey<EntityType<?>> HUNTER_POOL_OVERWORLD = createTag("hunter_pool/overworld");
+        public static final TagKey<EntityType<?>> HUNTER_POOL_NETHER = createTag("hunter_pool/nether");
+        public static final TagKey<EntityType<?>> HUNTER_POOL_END = createTag("hunter_pool/end");
+        /** Mobs a Gate never blocks from spawning naturally in Hunter's box, and whose bait needs no Gate: endermen spawn in all three worlds. */
+        public static final TagKey<EntityType<?>> HUNTER_GATE_ALWAYS_ALLOWED = createTag("hunter_gate_always_allowed");
 
         private static TagKey<EntityType<?>> createTag(String name) {
             return TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, name));
