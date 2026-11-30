@@ -87,6 +87,13 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent(BuiltInRegistries.ITEM.getKey(ModItems.SAFETY_MODULE_FRAME.get()).toString(), "item/generated")
                 .texture("layer0", ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/hazard_module_frame"));
 
+        // Gate Modules: the blank Gate Module Frame is one layer; each world's Gate Module is its full-square world texture
+        // with the clear-centered gate frame laid over it.
+        singleTextureItem(ModItems.GATE_MODULE_FRAME.get(), "item/module/gate_module_frame");
+        gateModuleItem(ModItems.OVERWORLD_GATE_MODULE.get(), "item/module/overworld_gate");
+        gateModuleItem(ModItems.NETHER_GATE_MODULE.get(), "item/module/nether_gate");
+        gateModuleItem(ModItems.END_GATE_MODULE.get(), "item/module/end_gate");
+
         // The hazard modules: one item per variant, the variant's icon over its family's frame. Safety Modules use
         // the hazard frame, hazard Evolution Modules the Evolution frame.
         for (HazardModuleVariant variant : HazardModuleVariant.values()) {
@@ -263,6 +270,15 @@ public class ModItemModelProvider extends ItemModelProvider {
                 .parent(new ModelFile.UncheckedModelFile("item/generated"))
                 .texture("layer0", ResourceLocation.fromNamespaceAndPath(id.getNamespace(), backgroundTexturePath))
                 .texture("layer1", iconTexture);
+    }
+
+    /** A Gate Module: its world texture as layer0, the shared gate frame (clear in the centre) as layer1 over it. */
+    private ItemModelBuilder gateModuleItem(Item item, String worldTexturePath) {
+        ResourceLocation id = Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(item));
+        return getBuilder(id.toString())
+                .parent(new ModelFile.UncheckedModelFile("item/generated"))
+                .texture("layer0", ResourceLocation.fromNamespaceAndPath(id.getNamespace(), worldTexturePath))
+                .texture("layer1", ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "item/module/gate_frame"));
     }
 
     /** Three-layer variant -- frame, then two stacked icons, for modules whose crafting identity

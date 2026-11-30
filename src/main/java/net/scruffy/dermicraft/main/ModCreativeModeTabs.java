@@ -157,6 +157,12 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SAFETY_MODULE_FRAME);
                         ModItems.HAZARD_SAFETY_MODULES.values().forEach(output::accept);
 
+                        // Gate Modules -- the Frame, then one per world.
+                        output.accept(ModItems.GATE_MODULE_FRAME);
+                        output.accept(ModItems.OVERWORLD_GATE_MODULE);
+                        output.accept(ModItems.NETHER_GATE_MODULE);
+                        output.accept(ModItems.END_GATE_MODULE);
+
                         // Evolution Modules -- the Frame, then one stack per variant of each loaded module (see
                         // ModuleFamilies); Overgrowth is level 1, other levels come from commands.
                         output.accept(ModItems.EVOLUTION_MODULE_FRAME);

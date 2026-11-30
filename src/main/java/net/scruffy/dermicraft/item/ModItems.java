@@ -254,6 +254,17 @@ public class ModItems {
             registerHazardModules("safety_module", HazardSafetyModuleItem::new);
 
 
+    // Gate Modules (Mr. Hunter pass 2b): the blank Frame, then one Gate Module per world. Plain items for now; what a
+    // Gate does to Mr. Hunter's spawning comes with the behavior pass.
+    public static final DeferredItem<Item> GATE_MODULE_FRAME = ITEMS.register("gate_module_frame",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> OVERWORLD_GATE_MODULE = ITEMS.register("overworld_gate_module",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> NETHER_GATE_MODULE = ITEMS.register("nether_gate_module",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> END_GATE_MODULE = ITEMS.register("end_gate_module",
+            () -> new Item(new Item.Properties()));
+
     // Evolution Modules. The Frame is the inert base (it fits the Evolution slot and does nothing); the
     // loaded modules are each their own item: Tier and Overgrowth stacks carry the level to raise to as a component,
     // the hazard modules are one item per variant (family and level from the hazard_module data map). See EvolutionModuleItem.
