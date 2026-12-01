@@ -44,5 +44,7 @@ public class ModEntityTypeTagProvider extends EntityTypeTagsProvider {
                 .add(EntityType.SHULKER, EntityType.ENDERMITE);
         tag(ModTags.EntityTypes.HUNTER_GATE_ALWAYS_ALLOWED)
                 .add(EntityType.ENDERMAN);
+        tag(ModTags.EntityTypes.ENDERDICTION_AFFECTED)
+                .add(EntityType.ENDERMAN, EntityType.SHULKER);
     }
 }

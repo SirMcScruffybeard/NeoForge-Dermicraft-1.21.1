@@ -265,6 +265,11 @@ public class ModItems {
     public static final DeferredItem<Item> END_GATE_MODULE = ITEMS.register("end_gate_module",
             () -> new Item(new Item.Properties()));
 
+    // Enderdiction Module (Mr. Hunter): keeps the mobs of the enderdiction_affected tag (endermen, shulkers) from teleporting
+    // out of the box, and endermen from picking blocks up in it. Plain item; the behavior is HunterEnderdictionEvents.
+    public static final DeferredItem<Item> ENDERDICTION_MODULE = ITEMS.register("enderdiction_module",
+            () -> new Item(new Item.Properties()));
+
     // Evolution Modules. The Frame is the inert base (it fits the Evolution slot and does nothing); the
     // loaded modules are each their own item: Tier and Overgrowth stacks carry the level to raise to as a component,
     // the hazard modules are one item per variant (family and level from the hazard_module data map). See EvolutionModuleItem.

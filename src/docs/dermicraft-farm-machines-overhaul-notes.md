@@ -520,3 +520,12 @@ Compiles and datagen ran; untested in game.
 ## Mr. Hunter bait list (2026-11-29)
 
 Starting list, one item per mob (the data map is keyed by item): rotten flesh -> zombie, bone -> skeleton, spider eye -> spider, slime ball -> slime, gunpowder -> creeper, phantom membrane -> phantom, fermented spider eye -> witch, gold nugget -> zombified piglin, gold ingot -> piglin, **golden sword -> piglin brute**, crimson fungus -> hoglin, magma cream -> magma cube, wither skeleton skull -> wither skeleton, shulker shell -> shulker, **ender pearl -> enderman**. **No bait for the endermite** (user's choice), nor for variants without an item of their own (husk, drowned, stray, zombie villager, bogged, cave spider, silverfish). Still to add with the Stealth module: blaze rod -> blaze, ghast tear -> ghast. Notes: a ghast (4x4x4) needs the box raised above the default 3 tall and passes its spawn rule only about 1 in 20 per attempt; the phantom bait is unverified against the spawner-style placement check; every bait uses the default numbers (1 mob, 1 item, 1 fuel step) so far, `fuel_steps` for the rare ones is still open.
+
+## Mr. Hunter Enderdiction Module built (2026-11-30)
+
+Replaces the "interdiction module" idea. Compiles and datagen ran; untested in game, and it has no item model/texture yet.
+
+- **Effect (user: teleport lock plus no block pickup):** inside the box of a Hunter with the module installed, a mob in the entity-type tag `dermicraft:enderdiction_affected` (enderman, shulker) cannot teleport and cannot grief. Verified in the real NeoForge 21.1.228 sources: `EnderMan#teleport` and `Shulker#teleportSomewhere` both call `EventHooks.onEnderTeleport` (a cancellable `EntityTeleportEvent.EnderEntity`) and honor a cancel; both of the enderman's block-take and block-place goals ask `EventHooks.canEntityGrief` (`EntityMobGriefingEvent`) first.
+- **Tag-driven:** a data pack can add a modded mob, if its teleport fires the same event and/or it asks the griefing event.
+- **Details:** `HunterEnderdictionEvents`, `MrHunterBlockEntity#enderdicts/hasEnderdiction`, item `enderdiction_module` (tag `module/enderdiction`, fits Hunter's general Module slots), works without fuel like the Gates. A mob is held by its own position being inside the box. The griefing event is also the one a creeper's block damage asks, so the Stealth module can reuse that route.
+- **Not done:** the item texture/model, the recipe.

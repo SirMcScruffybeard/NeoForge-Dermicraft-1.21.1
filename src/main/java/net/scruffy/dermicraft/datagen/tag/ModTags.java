@@ -158,6 +158,9 @@ public class ModTags {
         // Mr. Hunter's Gate modules (Overworld, Nether, End); which one is which comes from HunterGate, not a data map.
         public static final TagKey<Item> MODULE_GATE = createTag("module/gate");
 
+        // Mr. Hunter's Enderdiction Module: kind only, the effect is uniform.
+        public static final TagKey<Item> MODULE_ENDERDICTION = createTag("module/enderdiction");
+
         private static TagKey<Item> createTag(String name) {
             return ItemTags.create(ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, name));
         }
@@ -180,6 +183,11 @@ public class ModTags {
         public static final TagKey<EntityType<?>> HUNTER_POOL_END = createTag("hunter_pool/end");
         /** Mobs a Gate never blocks from spawning naturally in Hunter's box, and whose bait needs no Gate: endermen spawn in all three worlds. */
         public static final TagKey<EntityType<?>> HUNTER_GATE_ALWAYS_ALLOWED = createTag("hunter_gate_always_allowed");
+
+        /** The mobs an Enderdiction Module affects inside Mr. Hunter's box: they cannot teleport (any mob whose teleport fires
+         * NeoForge's ender-teleport event, as endermen and shulkers do) and cannot pick up or place blocks (any mob that asks the
+         * mob-griefing event first). A data pack can add a modded teleporter. */
+        public static final TagKey<EntityType<?>> ENDERDICTION_AFFECTED = createTag("enderdiction_affected");
 
         private static TagKey<EntityType<?>> createTag(String name) {
             return TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, name));

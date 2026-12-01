@@ -117,7 +117,11 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.SMELTING_MODULE.get())
                 .add(ModItems.GATE_MODULE_FRAME.get())
                 .addTag(ModTags.Items.MODULE_GATE)
+                .addTag(ModTags.Items.MODULE_ENDERDICTION)
         ;
+
+        tag(ModTags.Items.MODULE_ENDERDICTION)
+                .add(ModItems.ENDERDICTION_MODULE.get());
 
         tag(ModTags.Items.MODULE_GATE)
                 .add(ModItems.OVERWORLD_GATE_MODULE.get())

@@ -40,6 +40,12 @@ public class HunterGateEvents {
         if (set != null) set.remove(hunter);
     }
 
+    /** The loaded Hunters of a dimension (empty if none). */
+    public static Set<MrHunterBlockEntity> getHunters(ResourceKey<Level> dimension) {
+        Set<MrHunterBlockEntity> set = HUNTERS.get(dimension);
+        return set == null ? Set.of() : set;
+    }
+
     @SubscribeEvent
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         if (event.getSpawnType() != MobSpawnType.NATURAL) return;

@@ -162,6 +162,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.OVERWORLD_GATE_MODULE);
                         output.accept(ModItems.NETHER_GATE_MODULE);
                         output.accept(ModItems.END_GATE_MODULE);
+                        output.accept(ModItems.ENDERDICTION_MODULE);
 
                         // Evolution Modules -- the Frame, then one stack per variant of each loaded module (see
                         // ModuleFamilies); Overgrowth is level 1, other levels come from commands.

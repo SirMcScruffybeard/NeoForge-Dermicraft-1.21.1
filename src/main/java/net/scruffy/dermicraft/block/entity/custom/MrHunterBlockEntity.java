@@ -168,7 +168,22 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity {
     /** The general Module slots take Gate modules as well as Work Speed Modules. */
     @Override
     protected boolean isModuleItemValid(ItemStack stack) {
-        return super.isModuleItemValid(stack) || stack.is(ModTags.Items.MODULE_GATE);
+        return super.isModuleItemValid(stack) || stack.is(ModTags.Items.MODULE_GATE)
+                || stack.is(ModTags.Items.MODULE_ENDERDICTION);
+    }
+
+    public boolean hasEnderdiction() {
+        for (int slot = 0; slot < MODULE_INVENTORY.getSlots(); slot++) {
+            if (MODULE_INVENTORY.getStackInSlot(slot).is(ModTags.Items.MODULE_ENDERDICTION)) return true;
+        }
+        return false;
+    }
+
+    /** Whether this Hunter's Enderdiction Module holds a mob of this type standing here: the type is in the affected tag, the
+     * spot is inside the box and the module is installed. Like the Gates, it works without fuel. */
+    public boolean enderdicts(EntityType<?> type, double x, double y, double z) {
+        return level != null && type.is(ModTags.EntityTypes.ENDERDICTION_AFFECTED)
+                && getVolumeBox().contains(x, y, z) && hasEnderdiction();
     }
 
     /** The Gates in the Module slots (each world at most once). */

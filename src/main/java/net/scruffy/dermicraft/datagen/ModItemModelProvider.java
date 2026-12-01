@@ -94,6 +94,11 @@ public class ModItemModelProvider extends ItemModelProvider {
         gateModuleItem(ModItems.NETHER_GATE_MODULE.get(), "item/module/nether_gate");
         gateModuleItem(ModItems.END_GATE_MODULE.get(), "item/module/end_gate");
 
+        // Enderdiction Module: the plain module frame, a teleport icon, and a red "no" over it.
+        moduleItem(ModItems.ENDERDICTION_MODULE.get(), "item/module/module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/teleport"),
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/no_red"));
+
         // The hazard modules: one item per variant, the variant's icon over its family's frame. Safety Modules use
         // the hazard frame, hazard Evolution Modules the Evolution frame.
         for (HazardModuleVariant variant : HazardModuleVariant.values()) {

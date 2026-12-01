@@ -15,6 +15,7 @@
     "dermicraft:capacity_module",
     "dermicraft:smelting_module",
     "dermicraft:gate_module_frame",
-    "#dermicraft:module/gate"
+    "#dermicraft:module/gate",
+    "#dermicraft:module/enderdiction"
   ]
 }
