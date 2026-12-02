@@ -78,7 +78,7 @@ import java.util.List;
  * another would silently dump or destroy fluid the player never meant to touch. Acting on the
  * current buffer is always a separate, explicit gesture.
  */
-public class DrinkerItem extends Item implements GeoItem, IHaveFluidData, IGadget, IHaveModules, IWorkbenchSwappable {
+public class DrinkerItem extends Item implements GeoItem, IHaveFluidData, IGadget, IHaveModules, IWorkbenchSwappable, net.scruffy.dermicraft.module.IModuleGadget {
 
     /** One fluid source block's worth -- the buffer holds exactly one atomic pickup. */
     public static final int CAPACITY = 1000;
@@ -88,7 +88,7 @@ public class DrinkerItem extends Item implements GeoItem, IHaveFluidData, IGadge
      * bare constant, so an installed Capacity Module actually widens what a single siphon gulp can
      * hold, not just the buffer's nominal size. */
     public static int effectiveCapacity(ItemStack drinkerStack) {
-        return CAPACITY + IHaveModules.capacityBonus(drinkerStack, ModDataComponentTypes.DRINKER_MODULE_DATA.get(), MODULE_SLOT_COUNT);
+        return CAPACITY + LOADOUT.getCapacityBonus(drinkerStack);
     }
 
     /** Gadget health, expressed as vanilla durability -- see {@link IGadget}. Registered via
@@ -126,9 +126,16 @@ public class DrinkerItem extends Item implements GeoItem, IHaveFluidData, IGadge
      * mouthpiece-style specialties competing for the budget). Backed by
      * {@link ModDataComponentTypes#DRINKER_MODULE_DATA}, Drinker's own distinct component (never
      * Eater's {@code MODULE_DATA} -- see that field's javadoc). */
-    public static final int MODULE_SLOT_COUNT = 1;
-    /** Exactly one Module per slot -- these aren't stackable resources. */
-    public static final int MODULE_SLOT_CAPACITY = IHaveModules.DEFAULT_MODULE_SLOT_CAPACITY;
+    /** This gadget's module loadout: its own component, slot count, panel position and the module kinds it supports. */
+    public static final net.scruffy.dermicraft.module.GadgetLoadout LOADOUT = new net.scruffy.dermicraft.module.GadgetLoadout(
+            ModDataComponentTypes.DRINKER_MODULE_DATA, 1, 8, 27, 20,
+            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.SAFETY, net.scruffy.dermicraft.module.ModuleKind.CAPACITY, net.scruffy.dermicraft.module.ModuleKind.KEEP_ON_DEATH));
+    public static final int MODULE_SLOT_COUNT = LOADOUT.getSlotCount();
+
+    @Override
+    public net.scruffy.dermicraft.module.GadgetLoadout getLoadout() {
+        return LOADOUT;
+    }
 
     /** Same field-swap cost shape as Eater's own Module slot -- see that class's identical constant
      * for the reasoning (a harvesting/utility gadget doesn't carry Sunder's weapon-mid-combat
@@ -150,8 +157,7 @@ public class DrinkerItem extends Item implements GeoItem, IHaveFluidData, IGadge
      * can check the exact same profile the real siphon uses, rather than a second hardcoded copy.
      */
     public static HazardProfile installedHazardProfile(ItemStack stack) {
-        return IHaveModules.installedHazardProfile(stack, ModDataComponentTypes.DRINKER_MODULE_DATA.get(),
-                MODULE_SLOT_COUNT, HazardProfile.TIER_1);
+        return LOADOUT.getHazardProfile(stack, HazardProfile.TIER_1);
     }
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -786,8 +792,8 @@ public class DrinkerItem extends Item implements GeoItem, IHaveFluidData, IGadge
     // under exactly the slot DrinkerSwapPanel builds, without either screen needing to know
     // DRINKER's internal panel shape beyond this coordinate. Same placeholder-coordinate caveat as
     // EaterItem's own MODULE_SLOT_X/Y: functionally correct regardless of where the art ends up.
-    public static final int MODULE_SLOT_X = 8;
-    public static final int MODULE_SLOT_Y = 27;
+    public static final int MODULE_SLOT_X = LOADOUT.getSlotX();
+    public static final int MODULE_SLOT_Y = LOADOUT.getSlotY();
 
     // Buffer gauge + drain slot -- same tank-above-slot pairing as Sunder's/Shatter's own fuel
     // gauge (TANK_AND_SLOT_TEXTURE, 48px of tank above the slot's own top), just draining instead
@@ -825,17 +831,13 @@ public class DrinkerItem extends Item implements GeoItem, IHaveFluidData, IGadge
         private DrinkerSwapPanel(java.util.function.Supplier<ItemStack> gadgetStackSupplier, boolean fieldHosted) {
             this.gadgetStackSupplier = gadgetStackSupplier;
             this.fieldHosted = fieldHosted;
-            this.moduleHandler = IHaveItemData.liveHandler(() -> new IHaveItemData.BulkItemHandler(gadgetStackSupplier.get(),
-                    ModDataComponentTypes.DRINKER_MODULE_DATA.get(), MODULE_SLOT_COUNT, MODULE_SLOT_CAPACITY,
-                    candidate -> candidate.is(ModTags.Items.MODULES)));
+            this.moduleHandler = LOADOUT.createHandler(gadgetStackSupplier);
         }
 
         @Override
         public List<Slot> slots(int panelX, int panelY, java.util.function.BooleanSupplier active) {
-            List<Slot> slots = new ArrayList<>(IHaveModules.buildModuleSlots(moduleHandler, MODULE_SLOT_COUNT,
-                    panelX + MODULE_SLOT_X + 1, panelY + MODULE_SLOT_Y + 1, 0, active, () -> moduleSlotChanged = true,
-                    slot -> IHaveModules.mayRemoveCapacityModule(gadgetStackSupplier.get(), ModDataComponentTypes.DRINKER_MODULE_DATA.get(),
-                            MODULE_SLOT_COUNT, slot, CAPACITY, bufferContents(gadgetStackSupplier.get()).getAmount())));
+            List<Slot> slots = new ArrayList<>(LOADOUT.createSlots(gadgetStackSupplier, moduleHandler, panelX, panelY, active,
+                    () -> moduleSlotChanged = true, CAPACITY, () -> bufferContents(gadgetStackSupplier.get()).getAmount()));
             slots.add(new DrainSlot(panelX + DRAIN_SLOT_X + 1, panelY + DRAIN_SLOT_Y + 1, active));
             return slots;
         }

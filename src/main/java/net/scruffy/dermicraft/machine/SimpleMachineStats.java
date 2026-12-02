@@ -119,6 +119,16 @@ public final class SimpleMachineStats {
         return StatConfig.getCurrent().hungerDamagePerCycle();
     }
 
+    /** How several Work Speed Modules combine (the server config; see ModuleKind#getStacking). */
+    public static net.scruffy.dermicraft.module.StackingRule getWorkSpeedStacking() {
+        return StatConfig.getCurrent().workSpeedStacking();
+    }
+
+    /** How several Capacity Modules combine (the server config; see ModuleKind#getStacking). */
+    public static net.scruffy.dermicraft.module.StackingRule getCapacityStacking() {
+        return StatConfig.getCurrent().capacityStacking();
+    }
+
     /** Processing speed with no fuel; flat, independent of tier speed (about one progress tick per cycle). */
     public static float getUnfueledSpeed() {
         return StatConfig.getCurrent().unfueledSpeed();

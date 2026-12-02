@@ -59,8 +59,7 @@ public class MetastasizerBlockEntity extends AbstractFueledMachineBlockEntity<Me
 
     // General Module slot(s) -- own dedicated handler (see MachineBaseBlockEntity#createModuleInventory), not part of
     // INVENTORY above. Evolution Modules go in the dedicated Evolution slot (EVOLUTION_INVENTORY, in the engine), never here.
-    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(),
-            stack -> stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULES) && !isEvolutionModule(stack));
+    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount());
 
     private ItemStack cachedResult = ItemStack.EMPTY;
     private int requiredFluid = 0;
@@ -129,48 +128,14 @@ public class MetastasizerBlockEntity extends AbstractFueledMachineBlockEntity<Me
      * Modules in the general Module slots, plus the permanent tolerance it has earned by evolving, plus the tolerance
      * of a hazard Evolution Module that is evolving it right now. Recomputed on demand, never cached. */
     protected HazardProfile installedHazardProfile() {
-        HazardProfile profile = HazardProfile.TIER_1;
-        for (int slot = 0; slot < MODULE_INVENTORY.getSlots(); slot++) {
-            profile = IHaveModules.installedHazardProfile(profile, MODULE_INVENTORY.getStackInSlot(slot));
-        }
+        HazardProfile profile = getInstalledHazardProfile(HazardProfile.TIER_1);
         return addEvolvingTolerance(addPermanentTolerance(profile));
     }
 
-    /** Work Speed Module bonus across this machine's Module slot(s) -- see
-     * IHaveModules#workSpeedMultiplier for the diminishing-return stacking rule. */
+    /** The tanks a Capacity Module widens (the shared base class applies the bonus and locks the module while a tank is fuller than it would hold). */
     @Override
-    protected float workSpeedMultiplier() {
-        List<ItemStack> modules = new ArrayList<>();
-        for (int slot = 0; slot < MODULE_INVENTORY.getSlots(); slot++) {
-            modules.add(MODULE_INVENTORY.getStackInSlot(slot));
-        }
-        return IHaveModules.workSpeedMultiplier(modules);
-    }
-
-    /** Capacity Module bonus, summed over every installed Module. */
-    @Override
-    protected int getCapacityBonus() {
-        int total = 0;
-        for (int i = 0; i < MODULE_INVENTORY.getSlots(); i++) {
-            total += capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(i));
-        }
-        return total;
-    }
-
-    @Override
-    protected void applyCapacityBonus() {
-        int capacity = getBaseTankCapacity() + getCapacityBonus();
-        FUEL_TANK.setCapacity(capacity);
-        REAGENT_TANK.setCapacity(capacity);
-    }
-
-    @Override
-    protected boolean canRemoveModule(int slot) {
-        int thisBonus = capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(slot));
-        if (thisBonus == 0) return true;
-        int newCapacity = getBaseTankCapacity() + (getCapacityBonus() - thisBonus);
-        return FUEL_TANK.getFluid().getAmount() <= newCapacity
-                && REAGENT_TANK.getFluid().getAmount() <= newCapacity;
+    protected java.util.List<? extends net.neoforged.neoforge.fluids.capability.templates.FluidTank> getCapacityTanks() {
+        return java.util.List.of(FUEL_TANK, REAGENT_TANK);
     }
 
     /** How far the pending evolution is, 0 to 1 (0 with no live Evolution Module). Read by

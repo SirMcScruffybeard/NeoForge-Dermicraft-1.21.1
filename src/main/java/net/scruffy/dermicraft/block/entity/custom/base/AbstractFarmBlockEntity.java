@@ -115,7 +115,7 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     // General Module slots: their own handler, sized by the tier (see EvolvingMachineBlockEntity#getModuleSlotCount). Only
     // Work Speed Modules do anything on a farm machine today, so they are the only ones the slots take. Evolution Modules
     // go in the dedicated Evolution slot (EVOLUTION_INVENTORY, in the engine).
-    protected final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(), this::isModuleItemValid);
+    protected final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount());
     private boolean moduleTabActive = false;
     private int requestedTab = 0;
     // The input row: the seeds (Farmer), saplings (Logger) or feed (Shepherd) the machine works with, as visible slots the
@@ -292,9 +292,13 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
         return MODULE_INVENTORY;
     }
 
-    /** Which items the general Module slots take: Work Speed Modules, plus whatever a machine adds (Mr. Hunter's Gates). */
-    protected boolean isModuleItemValid(ItemStack stack) {
-        return stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULE_WORK_SPEED);
+    private static final java.util.Set<net.scruffy.dermicraft.module.ModuleKind> FARM_MODULE_KINDS =
+            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.WORK_SPEED);
+
+    /** Only Work Speed Modules do anything on a farm machine; a machine with more (Mr. Hunter) overrides this. */
+    @Override
+    public java.util.Set<net.scruffy.dermicraft.module.ModuleKind> getSupportedModuleKinds() {
+        return FARM_MODULE_KINDS;
     }
 
     /** The tab the next menu opens on (set by the block when a Module is right-clicked); read once by the menu. */
@@ -369,13 +373,9 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     }
 
     /** Work Speed Module bonus across the Module slots, with the diminishing-return stacking rule of
-     * {@link IHaveModules#workSpeedMultiplier}. */
+     * {@link ModuleMath#workSpeedMultiplier}. */
     protected float workSpeedMultiplier() {
-        List<ItemStack> modules = new ArrayList<>();
-        for (int slot = 0; slot < MODULE_INVENTORY.getSlots(); slot++) {
-            modules.add(MODULE_INVENTORY.getStackInSlot(slot));
-        }
-        return IHaveModules.workSpeedMultiplier(modules);
+        return getInstalledWorkSpeedMultiplier();
     }
 
     /** The tier's speed multiplier, which multiplies with the fuel's speed and the Work Speed Modules. */

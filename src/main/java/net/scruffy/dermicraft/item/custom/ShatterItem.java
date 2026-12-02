@@ -66,7 +66,7 @@ import java.util.function.Supplier;
  * of release rather than continuously while holding. See {@code ShatterModeData} for the smaller
  * three-state machine this needs as a result.
  */
-public class ShatterItem extends Item implements GeoItem, IGadget, IWorkbenchSwappable, IHaveFluidData, IHaveModules {
+public class ShatterItem extends Item implements GeoItem, IGadget, IWorkbenchSwappable, IHaveFluidData, IHaveModules, net.scruffy.dermicraft.module.IModuleGadget {
 
     /** Placeholder, same as every other gadget's starting point -- see {@link IGadget}. Not tuned. */
     public static final int MAX_HP = 10;
@@ -80,7 +80,7 @@ public class ShatterItem extends Item implements GeoItem, IGadget, IWorkbenchSwa
     /** Real, current fuel capacity: {@link #FUEL_CAPACITY} plus whatever Capacity Module(s) are
      * installed -- see {@code IHaveModules#capacityBonus}. */
     public static int effectiveCapacity(ItemStack shatterStack) {
-        return FUEL_CAPACITY + IHaveModules.capacityBonus(shatterStack, ModDataComponentTypes.SHATTER_MODULE_DATA.get(), MODULE_SLOT_COUNT);
+        return FUEL_CAPACITY + LOADOUT.getCapacityBonus(shatterStack);
     }
 
     /** Ticks to reach full charge -- matches {@code build_charge}'s own authored length (1 second)
@@ -812,16 +812,18 @@ public class ShatterItem extends Item implements GeoItem, IGadget, IWorkbenchSwa
     /** Shatter's Gadget Module loadout -- same shared Module system as Eater/Drinker/Sipping/Sunder
      * (see {@link ModDataComponentTypes#SHATTER_MODULE_DATA}). 1 general-purpose slot, same size as
      * Sunder's own. */
-    public static final int MODULE_SLOT_COUNT = 1;
-    public static final int MODULE_SLOT_CAPACITY = IHaveModules.DEFAULT_MODULE_SLOT_CAPACITY;
-    public static final int MODULE_SLOT_X = SunderItem.MODULE_SLOT_X;
-    public static final int MODULE_SLOT_Y = SunderItem.MODULE_SLOT_Y;
+    /** This gadget's module loadout: its own component, slot count, panel position and the module kinds it supports. */
+    public static final net.scruffy.dermicraft.module.GadgetLoadout LOADOUT = new net.scruffy.dermicraft.module.GadgetLoadout(
+            ModDataComponentTypes.SHATTER_MODULE_DATA, 1, 8, 27, 20,
+            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.SMELTING, net.scruffy.dermicraft.module.ModuleKind.CAPACITY, net.scruffy.dermicraft.module.ModuleKind.KEEP_ON_DEATH));
+    public static final int MODULE_SLOT_COUNT = LOADOUT.getSlotCount();
 
-    /** Whether {@code shatterStack} currently has a Module tagged {@code moduleTag} installed --
-     * same shape as SunderItem's own {@code hasModule}. */
-    public static boolean hasModule(ItemStack shatterStack, net.minecraft.tags.TagKey<net.minecraft.world.item.Item> moduleTag) {
-        return IHaveModules.hasModule(shatterStack, ModDataComponentTypes.SHATTER_MODULE_DATA.get(), MODULE_SLOT_COUNT, moduleTag);
+    @Override
+    public net.scruffy.dermicraft.module.GadgetLoadout getLoadout() {
+        return LOADOUT;
     }
+    public static final int MODULE_SLOT_X = LOADOUT.getSlotX();
+    public static final int MODULE_SLOT_Y = LOADOUT.getSlotY();
 
     @Override
     public SwapPanel openSwapPanel(Supplier<ItemStack> gadgetStackSupplier, Player player, boolean fieldHosted) {
@@ -848,18 +850,13 @@ public class ShatterItem extends Item implements GeoItem, IGadget, IWorkbenchSwa
         private ShatterSwapPanel(Supplier<ItemStack> gadgetStackSupplier, boolean fieldHosted) {
             this.gadgetStackSupplier = gadgetStackSupplier;
             this.fieldHosted = fieldHosted;
-            this.moduleHandler = IHaveItemData.liveHandler(() -> new IHaveItemData.BulkItemHandler(gadgetStackSupplier.get(),
-                    ModDataComponentTypes.SHATTER_MODULE_DATA.get(), MODULE_SLOT_COUNT, MODULE_SLOT_CAPACITY,
-                    candidate -> candidate.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULES)));
+            this.moduleHandler = LOADOUT.createHandler(gadgetStackSupplier);
         }
 
         @Override
         public List<Slot> slots(int panelX, int panelY, BooleanSupplier active) {
-            List<Slot> slots = new java.util.ArrayList<>(IHaveModules.buildModuleSlots(moduleHandler, MODULE_SLOT_COUNT,
-                    panelX + MODULE_SLOT_X + 1, panelY + MODULE_SLOT_Y + 1, 0, active, () -> moduleSlotChanged = true,
-                    slot -> IHaveModules.mayRemoveCapacityModule(gadgetStackSupplier.get(), ModDataComponentTypes.SHATTER_MODULE_DATA.get(),
-                            MODULE_SLOT_COUNT, slot, FUEL_CAPACITY,
-                            gadgetStackSupplier.get().getOrDefault(ModDataComponentTypes.FLUID_DATA.get(), FluidData.EMPTY).getFluidAmount())));
+            List<Slot> slots = new java.util.ArrayList<>(LOADOUT.createSlots(gadgetStackSupplier, moduleHandler, panelX, panelY, active,
+                    () -> moduleSlotChanged = true, FUEL_CAPACITY, () -> gadgetStackSupplier.get().getOrDefault(ModDataComponentTypes.FLUID_DATA.get(), FluidData.EMPTY).getFluidAmount()));
             slots.add(new HeadSlot(panelX + HEAD_SLOT_X + 1, panelY + HEAD_SLOT_Y + 1, active));
             slots.add(new FuelFillSlot(panelX + FUEL_SLOT_X + 1, panelY + FUEL_SLOT_Y + 1, active));
             return slots;

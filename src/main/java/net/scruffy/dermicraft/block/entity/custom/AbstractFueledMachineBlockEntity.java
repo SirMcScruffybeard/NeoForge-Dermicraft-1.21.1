@@ -95,6 +95,11 @@ public abstract class AbstractFueledMachineBlockEntity<R extends Recipe<?>> exte
     // hook that differs.
 
     /** Per-tank capacity in mB, before any Capacity Module bonus. */
+    @Override
+    protected int getBaseModuleCapacity() {
+        return getBaseTankCapacity();
+    }
+
     protected int getBaseTankCapacity() {
         return usesEvolutionState() ? SimpleMachineStats.getTankCapacityMb(getStatKey(), getEvolutionState()) : getTier().tankCapacity();
     }
@@ -309,10 +314,10 @@ public abstract class AbstractFueledMachineBlockEntity<R extends Recipe<?>> exte
     }
 
     /** 1.0 (no bonus) by default -- overridden by a subclass with a real Module slot, mirroring
-     * installedHazardProfile()'s own per-subclass pattern. See IHaveModules#workSpeedMultiplier
+     * installedHazardProfile()'s own per-subclass pattern. See ModuleMath#workSpeedMultiplier
      * for the diminishing-return stacking rule this feeds into. */
     protected float workSpeedMultiplier() {
-        return 1.0f;
+        return getInstalledWorkSpeedMultiplier();
     }
 
     protected void setUseRate() {

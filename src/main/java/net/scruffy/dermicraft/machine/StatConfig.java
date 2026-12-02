@@ -47,6 +47,8 @@ public final class StatConfig {
     private static final ModConfigSpec.IntValue CRAW_DOUBLE_CLICK_TICKS;
     private static final int DEFAULT_CRAW_DOUBLE_CLICK_TICKS = 6;
     private static final ModConfigSpec.DoubleValue OVERGROWTH_PERCENT;
+    private static final ModConfigSpec.EnumValue<net.scruffy.dermicraft.module.StackingMode> WORK_SPEED_STACKING_MODE, CAPACITY_STACKING_MODE;
+    private static final ModConfigSpec.DoubleValue WORK_SPEED_STACKING_RATIO, CAPACITY_STACKING_RATIO;
     private static final ModConfigSpec.IntValue OVERGROWTH_MAX_LEVEL;
     private static final ModConfigSpec.IntValue HUNGER_DAMAGE_PER_CYCLE;
     private static final ModConfigSpec.DoubleValue UNFUELED_SPEED;
@@ -148,6 +150,18 @@ public final class StatConfig {
                         "It can only be obtained in creative (it has no recipe), so turning this on lets a creative player or an operator hand one to a survival player and have it keep working.",
                         "Off by default: only creative players can use it.")
                 .define("allowSurvival", false);
+        BUILDER.pop();
+
+        BUILDER.push("module_stacking");
+        BUILDER.comment("How several modules of one kind combine. Modes: ADD (every module counts in full), DIMINISHING (strongest first, each next module counts at 'ratio' times the weight of the one before), MAX (only the strongest counts), MULTIPLY (the bonuses compound). 'ratio' only matters for DIMINISHING.");
+        WORK_SPEED_STACKING_MODE = BUILDER.comment("Work Speed Modules.")
+                .defineEnum("workSpeedMode", StatDefaults.WORK_SPEED_STACKING.mode());
+        WORK_SPEED_STACKING_RATIO = BUILDER.comment("Work Speed Modules: the weight each next module has relative to the one before (DIMINISHING only).")
+                .defineInRange("workSpeedRatio", StatDefaults.WORK_SPEED_STACKING.ratio(), 0.0, 1.0);
+        CAPACITY_STACKING_MODE = BUILDER.comment("Capacity Modules.")
+                .defineEnum("capacityMode", StatDefaults.CAPACITY_STACKING.mode());
+        CAPACITY_STACKING_RATIO = BUILDER.comment("Capacity Modules: the weight each next module has relative to the one before (DIMINISHING only).")
+                .defineInRange("capacityRatio", StatDefaults.CAPACITY_STACKING.ratio(), 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.push("overgrowth");
@@ -332,6 +346,8 @@ public final class StatConfig {
                 HUNTER_FUEL_STEPS_PER_HIT.get(),
                 table(HUNTER_POPULATION_CAP, StatDefaults.HUNTER_POPULATION_CAP),
                 HUNTER_WEAPON_WEAR_PER_HIT.get(),
+                new net.scruffy.dermicraft.module.StackingRule(WORK_SPEED_STACKING_MODE.get(), WORK_SPEED_STACKING_RATIO.get()),
+                new net.scruffy.dermicraft.module.StackingRule(CAPACITY_STACKING_MODE.get(), CAPACITY_STACKING_RATIO.get()),
                 OVERGROWTH_PERCENT.get(), OVERGROWTH_MAX_LEVEL.get(),
                 HUNGER_DAMAGE_PER_CYCLE.get(), UNFUELED_SPEED.get().floatValue(),
                 table(EVOLUTION_TIER_SECONDS, StatDefaults.EVOLUTION_TIER_SECONDS),

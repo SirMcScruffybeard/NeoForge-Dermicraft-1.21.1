@@ -17,6 +17,9 @@ import net.scruffy.dermicraft.component.ModDataComponentTypes;
 import net.scruffy.dermicraft.datagen.datamaps.ModDataMaps;
 import net.scruffy.dermicraft.datagen.tag.ModTags;
 import net.scruffy.dermicraft.interfaces.IHaveModules;
+import net.scruffy.dermicraft.module.GadgetLoadout;
+import net.scruffy.dermicraft.module.IModuleGadget;
+import net.scruffy.dermicraft.module.ModuleKind;
 import net.scruffy.dermicraft.item.custom.DrinkerItem;
 import net.scruffy.dermicraft.item.custom.EaterItem;
 import net.scruffy.dermicraft.item.custom.ShatterItem;
@@ -50,29 +53,10 @@ public class GadgetDeathPersistenceEvent {
     private static final String SAVED_ITEMS_KEY = "dermicraft_keep_on_death_items";
     private static final String ANCHOR_COOLDOWN_KEY = "dermicraft_anchor_module_cooldown_until";
 
-    /** Which Module data component + slot count a gadget item reads, dispatched by concrete Item
-     * class -- one entry per Module-slot-bearing gadget. Extend this when a new gadget gets a
-     * Module slot; nothing else in this class needs to change. */
-    private record ModuleSlotInfo(DataComponentType<BulkItemData> dataType, int slotCount) {
-    }
-
-    private static Optional<ModuleSlotInfo> moduleSlotInfo(ItemStack gadgetStack) {
-        if (gadgetStack.getItem() instanceof EaterItem) {
-            return Optional.of(new ModuleSlotInfo(ModDataComponentTypes.MODULE_DATA.get(), EaterItem.MODULE_SLOT_COUNT));
-        }
-        if (gadgetStack.getItem() instanceof DrinkerItem) {
-            return Optional.of(new ModuleSlotInfo(ModDataComponentTypes.DRINKER_MODULE_DATA.get(), DrinkerItem.MODULE_SLOT_COUNT));
-        }
-        if (gadgetStack.getItem() instanceof SippingItem) {
-            return Optional.of(new ModuleSlotInfo(ModDataComponentTypes.SIPPING_MODULE_DATA.get(), SippingItem.MODULE_SLOT_COUNT));
-        }
-        if (gadgetStack.getItem() instanceof SunderItem) {
-            return Optional.of(new ModuleSlotInfo(ModDataComponentTypes.SUNDER_MODULE_DATA.get(), SunderItem.MODULE_SLOT_COUNT));
-        }
-        if (gadgetStack.getItem() instanceof ShatterItem) {
-            return Optional.of(new ModuleSlotInfo(ModDataComponentTypes.SHATTER_MODULE_DATA.get(), ShatterItem.MODULE_SLOT_COUNT));
-        }
-        return Optional.empty();
+    /** The loadout a gadget item carries, if it carries one: any item implementing IModuleGadget is covered, so a new gadget needs
+     * no entry here. */
+    private static Optional<GadgetLoadout> getLoadout(ItemStack gadgetStack) {
+        return gadgetStack.getItem() instanceof IModuleGadget gadget ? Optional.of(gadget.getLoadout()) : Optional.empty();
     }
 
     @SubscribeEvent
@@ -84,21 +68,21 @@ public class GadgetDeathPersistenceEvent {
 
         event.getDrops().removeIf(itemEntity -> {
             ItemStack stack = itemEntity.getItem();
-            Optional<ModuleSlotInfo> infoOpt = moduleSlotInfo(stack);
-            if (infoOpt.isEmpty()) return false;
-            ModuleSlotInfo info = infoOpt.get();
+            Optional<GadgetLoadout> loadoutOpt = getLoadout(stack);
+            if (loadoutOpt.isEmpty()) return false;
+            GadgetLoadout loadout = loadoutOpt.get();
 
-            int slot = IHaveModules.findModuleSlot(stack, info.dataType(), info.slotCount(), ModTags.Items.MODULE_KEEP_ON_DEATH);
+            int slot = loadout.findModuleSlot(stack, ModuleKind.KEEP_ON_DEATH);
             if (slot < 0) return false;
 
-            BulkItemData moduleData = stack.getOrDefault(info.dataType(), BulkItemData.empty(info.slotCount()));
+            BulkItemData moduleData = stack.getOrDefault(loadout.getComponentType(), BulkItemData.empty(loadout.getSlotCount()));
             ItemStack moduleStack = moduleData.slot(slot).asDisplayStack();
             KeepOnDeathModuleProperties props = BuiltInRegistries.ITEM.wrapAsHolder(moduleStack.getItem())
                     .getData(ModDataMaps.KEEP_ON_DEATH_MODULE_PROPERTIES);
             if (props == null) return false;
 
             if (props.consumed()) {
-                IHaveModules.clearModuleSlot(stack, info.dataType(), info.slotCount(), slot);
+                loadout.clearModuleSlot(stack, slot);
             } else {
                 long cooldownTicks = Config.ANCHOR_MODULE_COOLDOWN_SECONDS.get() * 20L;
                 if (cooldownTicks > 0) {

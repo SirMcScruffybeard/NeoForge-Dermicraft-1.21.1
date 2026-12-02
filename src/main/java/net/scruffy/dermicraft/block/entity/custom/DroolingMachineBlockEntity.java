@@ -76,8 +76,7 @@ public abstract class DroolingMachineBlockEntity<R extends Recipe<SingleRecipeIn
 
     /** Dedicated Module-only handler, not part of INVENTORY above -- see
      * {@code MachineBaseBlockEntity#createModuleInventory}. */
-    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(),
-            stack -> stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULES) && !isEvolutionModule(stack));
+    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount());
 
     protected final DroolingTank TANK;
 
@@ -141,6 +140,11 @@ public abstract class DroolingMachineBlockEntity<R extends Recipe<SingleRecipeIn
     /** {@link #TANK}'s capacity before any Capacity Module, from the tier's stat table. Called from the constructor,
      * before any subclass field is initialized, so it may only read what {@link #getStatKey()} and the evolution state
      * give it, never subclass fields. */
+    @Override
+    protected int getBaseModuleCapacity() {
+        return tankCapacity();
+    }
+
     protected int tankCapacity() {
         return SimpleMachineStats.getTankCapacityMb(getStatKey(), getEvolutionState());
     }
@@ -182,38 +186,17 @@ public abstract class DroolingMachineBlockEntity<R extends Recipe<SingleRecipeIn
     }
 
     /** Work Speed Module bonus in this machine's Module slot(s) -- see
-     * IHaveModules#workSpeedMultiplier for the diminishing-return stacking rule. Applies ONLY to
+     * ModuleMath#workSpeedMultiplier for the diminishing-return stacking rule. Applies ONLY to
      * the food-boost craft cycle (see {@link #incrementProgress}), deliberately not passive
      * generation -- see the design discussion for why passive yield stays module-independent. */
     protected float workSpeedMultiplier() {
-        List<ItemStack> modules = new ArrayList<>();
-        for (int i = 0; i < MODULE_INVENTORY.getSlots(); i++) {
-            modules.add(MODULE_INVENTORY.getStackInSlot(i));
-        }
-        return net.scruffy.dermicraft.interfaces.IHaveModules.workSpeedMultiplier(modules);
+        return getInstalledWorkSpeedMultiplier();
     }
 
-    /** Capacity Module bonus, summed over every installed Module. */
+    /** The tanks a Capacity Module widens (the shared base class applies the bonus and locks the module while a tank is fuller than it would hold). */
     @Override
-    protected int getCapacityBonus() {
-        int total = 0;
-        for (int i = 0; i < MODULE_INVENTORY.getSlots(); i++) {
-            total += capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(i));
-        }
-        return total;
-    }
-
-    @Override
-    protected void applyCapacityBonus() {
-        TANK.setCapacity(tankCapacity() + getCapacityBonus());
-    }
-
-    @Override
-    protected boolean canRemoveModule(int slot) {
-        int thisBonus = capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(slot));
-        if (thisBonus == 0) return true;
-        int newCapacity = tankCapacity() + (getCapacityBonus() - thisBonus);
-        return TANK.getFluid().getAmount() <= newCapacity;
+    protected java.util.List<? extends net.neoforged.neoforge.fluids.capability.templates.FluidTank> getCapacityTanks() {
+        return java.util.List.of(TANK);
     }
 
     /**

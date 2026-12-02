@@ -59,8 +59,7 @@ public class SkinTankBlockEntity extends EvolvingMachineBlockEntity
     /** Dedicated Module-only handler, sized per {@link #getModuleSlotCount()} (1 to 4 from the tier) and resized
      * when the evolution state changes, see {@link #onEvolutionStateChanged()} -- see
      * {@code MachineBaseBlockEntity#createModuleInventory}. */
-    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(),
-            stack -> stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULES) && !isEvolutionModule(stack));
+    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount());
 
     private final VulnerableTank TANK = createTank();
 
@@ -75,6 +74,11 @@ public class SkinTankBlockEntity extends EvolvingMachineBlockEntity
      * {@link SkinTankStats}. Used by {@link #createTank()}, {@link #applyCapacityBonus()} and
      * {@link #canRemoveModule(int)}; re-applied whenever the evolution state changes, see
      * {@link #onEvolutionStateChanged()}. */
+    @Override
+    protected int getBaseModuleCapacity() {
+        return getBaseCapacity();
+    }
+
     protected int getBaseCapacity() {
         return SkinTankStats.getTankCapacityMb(getEvolutionState());
     }
@@ -90,34 +94,16 @@ public class SkinTankBlockEntity extends EvolvingMachineBlockEntity
         return SkinTankStats.getModuleSlots(getEvolutionState());
     }
 
-    /** Capacity Module bonus, summed over every installed Module -- see
-     * {@code MachineBaseBlockEntity#capacityModuleBonus}. */
-    @Override
-    protected int getCapacityBonus() {
-        int total = 0;
-        for (int i = 0; i < MODULE_INVENTORY.getSlots(); i++) {
-            total += capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(i));
-        }
-        return total;
-    }
-
     @Override
     protected void onEvolutionStateChanged() {
         resizeModuleInventory(MODULE_INVENTORY, getModuleSlotCount());
         applyCapacityBonus();
     }
 
+    /** The tanks a Capacity Module widens (the shared base class applies the bonus and locks the module while a tank is fuller than it would hold). */
     @Override
-    protected void applyCapacityBonus() {
-        TANK.setCapacity(getBaseCapacity() + getCapacityBonus());
-    }
-
-    @Override
-    protected boolean canRemoveModule(int slot) {
-        int thisBonus = capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(slot));
-        if (thisBonus == 0) return true;
-        int newCapacity = getBaseCapacity() + (getCapacityBonus() - thisBonus);
-        return TANK.getFluid().getAmount() <= newCapacity;
+    protected java.util.List<? extends net.neoforged.neoforge.fluids.capability.templates.FluidTank> getCapacityTanks() {
+        return java.util.List.of(TANK);
     }
 
     /** The fluid hazards this tank tolerates: a Tier 1 base (none), plus whatever Safety Modules sit in the
@@ -127,11 +113,7 @@ public class SkinTankBlockEntity extends EvolvingMachineBlockEntity
      * grants nothing; the tolerance only arrives when the evolution completes. Public so a future
      * screen/tooltip can read it without duplicating the union logic. */
     public HazardProfile installedHazardProfile() {
-        HazardProfile profile = HazardProfile.TIER_1;
-        for (int slot = 0; slot < MODULE_INVENTORY.getSlots(); slot++) {
-            ItemStack module = MODULE_INVENTORY.getStackInSlot(slot);
-            profile = IHaveModules.installedHazardProfile(profile, module);
-        }
+        HazardProfile profile = getInstalledHazardProfile(HazardProfile.TIER_1);
 
         // Permanent tolerance earned by evolving: every family held, at the level held.
         for (HazardFamily family : HazardFamily.values()) {

@@ -326,7 +326,7 @@ public class ShatterEvents {
 
         ShatterHeadProperties head = ShatterItem.headProperties(tool);
         boolean freeSmelt = head != null && head.autoSmelt();
-        boolean moduleSmelt = ShatterItem.hasModule(tool, ModTags.Items.MODULE_SMELTING);
+        boolean moduleSmelt = ShatterItem.LOADOUT.hasModule(tool, net.scruffy.dermicraft.module.ModuleKind.SMELTING);
         if (!freeSmelt && !moduleSmelt) return;
 
         ServerLevel level = event.getLevel();

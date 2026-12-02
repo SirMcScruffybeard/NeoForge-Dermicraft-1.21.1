@@ -34,7 +34,7 @@ public class EaterEmitterVisibilityLayer extends GeoRenderLayer<EaterItem> {
                            int packedLight, int packedOverlay) {
         if (!(getRenderer() instanceof GeoItemRenderer<?> itemRenderer)) return;
         ItemStack stack = itemRenderer.getCurrentItemStack();
-        boolean hasBeam = stack != null && !stack.isEmpty() && EaterItem.hasModule(stack, ModTags.Items.MODULE_BEAM);
+        boolean hasBeam = stack != null && !stack.isEmpty() && EaterItem.LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.BEAM);
 
         bakedModel.getBone(EMITTER_BONE).ifPresent(bone -> bone.setHidden(!hasBeam));
     }

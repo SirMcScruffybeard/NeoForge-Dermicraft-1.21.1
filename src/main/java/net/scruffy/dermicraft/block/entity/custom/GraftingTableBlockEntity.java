@@ -100,8 +100,7 @@ public class GraftingTableBlockEntity extends AbstractFueledMachineBlockEntity<C
 
     // General Module slot(s) -- own dedicated handler (see MachineBaseBlockEntity#createModuleInventory), not part of
     // INVENTORY above. Evolution Modules go in the dedicated Evolution slot (EVOLUTION_INVENTORY, in the engine), never here.
-    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(),
-            stack -> stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULES) && !isEvolutionModule(stack));
+    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount());
 
     private boolean moduleTabActive = false;
 
@@ -142,38 +141,10 @@ public class GraftingTableBlockEntity extends AbstractFueledMachineBlockEntity<C
         applyCapacityBonus();
     }
 
-    /** Work Speed Module bonus across this machine's Module slot(s) -- see
-     * IHaveModules#workSpeedMultiplier for the diminishing-return stacking rule. */
+    /** The tanks a Capacity Module widens (the shared base class applies the bonus and locks the module while a tank is fuller than it would hold). */
     @Override
-    protected float workSpeedMultiplier() {
-        List<ItemStack> modules = new ArrayList<>();
-        for (int slot = 0; slot < MODULE_INVENTORY.getSlots(); slot++) {
-            modules.add(MODULE_INVENTORY.getStackInSlot(slot));
-        }
-        return IHaveModules.workSpeedMultiplier(modules);
-    }
-
-    /** Capacity Module bonus, summed over every installed Module. */
-    @Override
-    protected int getCapacityBonus() {
-        int total = 0;
-        for (int i = 0; i < MODULE_INVENTORY.getSlots(); i++) {
-            total += capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(i));
-        }
-        return total;
-    }
-
-    @Override
-    protected void applyCapacityBonus() {
-        FUEL_TANK.setCapacity(getBaseTankCapacity() + getCapacityBonus());
-    }
-
-    @Override
-    protected boolean canRemoveModule(int slot) {
-        int thisBonus = capacityModuleBonus(MODULE_INVENTORY.getStackInSlot(slot));
-        if (thisBonus == 0) return true;
-        int newCapacity = getBaseTankCapacity() + (getCapacityBonus() - thisBonus);
-        return FUEL_TANK.getFluid().getAmount() <= newCapacity;
+    protected java.util.List<? extends net.neoforged.neoforge.fluids.capability.templates.FluidTank> getCapacityTanks() {
+        return java.util.List.of(FUEL_TANK);
     }
 
     /** How far the pending evolution is, 0 to 1 (0 with no live Evolution Module). Read by

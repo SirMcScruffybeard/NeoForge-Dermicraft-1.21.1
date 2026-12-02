@@ -102,7 +102,7 @@ import java.util.UUID;
  * bones back down, which reads the same as a reverse for a simple flex/extend clip like
  * {@code rev_up_down}.
  */
-public class SunderItem extends Item implements GeoItem, IHaveFluidData, IGadget, IWorkbenchSwappable, IHaveModules {
+public class SunderItem extends Item implements GeoItem, IHaveFluidData, IGadget, IWorkbenchSwappable, IHaveModules, net.scruffy.dermicraft.module.IModuleGadget {
 
     /** Placeholder capacity -- fuel-drain-rate-per-pulse and every other fuel-economy number are
      * still open design questions (see the notes), so this is a round default to build against,
@@ -112,7 +112,7 @@ public class SunderItem extends Item implements GeoItem, IHaveFluidData, IGadget
     /** Real, current fuel capacity: {@link #FUEL_CAPACITY} plus whatever Capacity Module(s) are
      * installed -- see {@code IHaveModules#capacityBonus}. */
     public static int effectiveCapacity(ItemStack sunderStack) {
-        return FUEL_CAPACITY + IHaveModules.capacityBonus(sunderStack, ModDataComponentTypes.SUNDER_MODULE_DATA.get(), MODULE_SLOT_COUNT);
+        return FUEL_CAPACITY + LOADOUT.getCapacityBonus(sunderStack);
     }
 
     /** Vanilla Tool data component -- makes Sunder mine {@code minecraft:mineable/axe} blocks (logs,
@@ -706,7 +706,7 @@ public class SunderItem extends Item implements GeoItem, IHaveFluidData, IGadget
             if (smelted.isPresent()) {
                 ChainProperties fellingChain = chainProperties(stack);
                 boolean freeSmelt = fellingChain != null && fellingChain.smeltsLogs();
-                boolean afforded = freeSmelt || (hasModule(stack, ModTags.Items.MODULE_SMELTING)
+                boolean afforded = freeSmelt || (LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.SMELTING)
                         && AutoSmeltUtil.affordableSmeltCount(stack, AutoSmeltUtil.SMELTING_MODULE_FUEL_PER_ITEM, 1) > 0);
                 if (afforded) {
                     drop = smelted.get().result();
@@ -896,13 +896,6 @@ public class SunderItem extends Item implements GeoItem, IHaveFluidData, IGadget
         sunderStack.set(ModDataComponentTypes.SUNDER_MOUNTED_CHAIN.get(), HeldItemData.EMPTY);
     }
 
-    /** Whether {@code sunderStack} currently has a Module tagged {@code moduleTag} installed --
-     * generic capability-query dispatch, same shape as EaterItem's own {@code hasModule}. Reads
-     * {@link ModDataComponentTypes#SUNDER_MODULE_DATA} directly. */
-    public static boolean hasModule(ItemStack sunderStack, TagKey<Item> moduleTag) {
-        return IHaveModules.hasModule(sunderStack, ModDataComponentTypes.SUNDER_MODULE_DATA.get(), MODULE_SLOT_COUNT, moduleTag);
-    }
-
     ////////////////////IWorkbenchSwappable (Scrench field / Workbench station swap panel)\\\\\\\\\\\\\\\\\\\\
 
     // Panel layout -- public so ScrenchScreen/WorkbenchScreen can draw matching backgrounds under
@@ -920,10 +913,18 @@ public class SunderItem extends Item implements GeoItem, IHaveFluidData, IGadget
      * 1 general-purpose slot, same size as Drinker's own -- Sunder's Module catalog starts empty
      * (Safety Modules already apply generically; the Salvage/Anchor keep-on-death Modules are this
      * slot's actual motivating use case). */
-    public static final int MODULE_SLOT_COUNT = 1;
-    public static final int MODULE_SLOT_CAPACITY = IHaveModules.DEFAULT_MODULE_SLOT_CAPACITY;
-    public static final int MODULE_SLOT_X = 8;
-    public static final int MODULE_SLOT_Y = 27;
+    /** This gadget's module loadout: its own component, slot count, panel position and the module kinds it supports. */
+    public static final net.scruffy.dermicraft.module.GadgetLoadout LOADOUT = new net.scruffy.dermicraft.module.GadgetLoadout(
+            ModDataComponentTypes.SUNDER_MODULE_DATA, 1, 8, 27, 20,
+            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.SMELTING, net.scruffy.dermicraft.module.ModuleKind.CAPACITY, net.scruffy.dermicraft.module.ModuleKind.KEEP_ON_DEATH));
+    public static final int MODULE_SLOT_COUNT = LOADOUT.getSlotCount();
+
+    @Override
+    public net.scruffy.dermicraft.module.GadgetLoadout getLoadout() {
+        return LOADOUT;
+    }
+    public static final int MODULE_SLOT_X = LOADOUT.getSlotX();
+    public static final int MODULE_SLOT_Y = LOADOUT.getSlotY();
 
     @Override
     public SwapPanel openSwapPanel(java.util.function.Supplier<ItemStack> gadgetStackSupplier, Player player, boolean fieldHosted) {
@@ -960,18 +961,13 @@ public class SunderItem extends Item implements GeoItem, IHaveFluidData, IGadget
         private SunderSwapPanel(java.util.function.Supplier<ItemStack> gadgetStackSupplier, boolean fieldHosted) {
             this.gadgetStackSupplier = gadgetStackSupplier;
             this.fieldHosted = fieldHosted;
-            this.moduleHandler = IHaveItemData.liveHandler(() -> new IHaveItemData.BulkItemHandler(gadgetStackSupplier.get(),
-                    ModDataComponentTypes.SUNDER_MODULE_DATA.get(), MODULE_SLOT_COUNT, MODULE_SLOT_CAPACITY,
-                    candidate -> candidate.is(ModTags.Items.MODULES)));
+            this.moduleHandler = LOADOUT.createHandler(gadgetStackSupplier);
         }
 
         @Override
         public List<Slot> slots(int panelX, int panelY, java.util.function.BooleanSupplier active) {
-            List<Slot> slots = new ArrayList<>(IHaveModules.buildModuleSlots(moduleHandler, MODULE_SLOT_COUNT,
-                    panelX + MODULE_SLOT_X + 1, panelY + MODULE_SLOT_Y + 1, 0, active, () -> moduleSlotChanged = true,
-                    slot -> IHaveModules.mayRemoveCapacityModule(gadgetStackSupplier.get(), ModDataComponentTypes.SUNDER_MODULE_DATA.get(),
-                            MODULE_SLOT_COUNT, slot, FUEL_CAPACITY,
-                            gadgetStackSupplier.get().getOrDefault(ModDataComponentTypes.FLUID_DATA.get(), FluidData.EMPTY).getFluidAmount())));
+            List<Slot> slots = new ArrayList<>(LOADOUT.createSlots(gadgetStackSupplier, moduleHandler, panelX, panelY, active,
+                    () -> moduleSlotChanged = true, FUEL_CAPACITY, () -> gadgetStackSupplier.get().getOrDefault(ModDataComponentTypes.FLUID_DATA.get(), FluidData.EMPTY).getFluidAmount()));
             slots.add(new ChainSlot(panelX + CHAIN_SLOT_X + 1, panelY + CHAIN_SLOT_Y + 1, active));
             slots.add(new FuelFillSlot(panelX + FUEL_SLOT_X + 1, panelY + FUEL_SLOT_Y + 1, active));
             return slots;

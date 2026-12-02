@@ -10,6 +10,8 @@ import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.scruffy.dermicraft.block.entity.custom.MrHunterBlockEntity;
 import net.scruffy.dermicraft.datagen.tag.ModTags;
 import net.scruffy.dermicraft.main.Dermicraft;
+import net.scruffy.dermicraft.module.AreaModuleHosts;
+import net.scruffy.dermicraft.module.IAreaModuleHost;
 
 /**
  * The Enderdiction Module of Mr. Hunter: inside the box of a Hunter that has one, a mob of the
@@ -38,8 +40,8 @@ public class HunterEnderdictionEvents {
     private static boolean isHeld(Entity mob) {
         if (mob.level().isClientSide || !mob.getType().is(ModTags.EntityTypes.ENDERDICTION_AFFECTED)) return false;
         Vec3 at = mob.position();
-        for (MrHunterBlockEntity hunter : HunterGateEvents.getHunters(mob.level().dimension())) {
-            if (hunter.enderdicts(mob.getType(), at.x, at.y, at.z)) return true;
+        for (IAreaModuleHost host : AreaModuleHosts.findAt(mob.level().dimension(), at.x, at.y, at.z)) {
+            if (host instanceof MrHunterBlockEntity hunter && hunter.enderdicts(mob.getType())) return true;
         }
         return false;
     }

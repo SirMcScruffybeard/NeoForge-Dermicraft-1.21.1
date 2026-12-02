@@ -25,10 +25,37 @@ import net.scruffy.dermicraft.component.EvolutionStateData;
 import net.scruffy.dermicraft.component.ModDataComponentTypes;
 import net.scruffy.dermicraft.main.Dermicraft;
 import net.scruffy.dermicraft.tank.ModFluidTank;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import java.util.List;
 import net.scruffy.dermicraft.tank.VulnerableTank;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class MachineBaseBlockEntity extends BlockEntity{
+public abstract class MachineBaseBlockEntity extends BlockEntity implements net.scruffy.dermicraft.module.IModuleHost {
+
+    // A machine whose modules act on a region of the world (an IAreaModuleHost) is listed with AreaModuleHosts while it is loaded.
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (this instanceof net.scruffy.dermicraft.module.IAreaModuleHost host && level != null && !level.isClientSide) {
+            net.scruffy.dermicraft.module.AreaModuleHosts.register(host, level.dimension());
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        if (this instanceof net.scruffy.dermicraft.module.IAreaModuleHost host && level != null && !level.isClientSide) {
+            net.scruffy.dermicraft.module.AreaModuleHosts.unregister(host, level.dimension());
+        }
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        if (this instanceof net.scruffy.dermicraft.module.IAreaModuleHost host && level != null && !level.isClientSide) {
+            net.scruffy.dermicraft.module.AreaModuleHosts.unregister(host, level.dimension());
+        }
+        super.onChunkUnloaded();
+    }
 
     protected static final int CRAFT_TICKS = 10;
 
@@ -182,7 +209,7 @@ public abstract class MachineBaseBlockEntity extends BlockEntity{
      * this writing, not yet migrated). Validated to {@code ModTags.Items.MODULES} same as every
      * other Module slot in the mod. */
     protected ItemStackHandler createModuleInventory(int size) {
-        return createModuleInventory(size, stack -> stack.is(net.scruffy.dermicraft.datagen.tag.ModTags.Items.MODULES));
+        return createModuleInventory(size, this::acceptsModule);
     }
 
     /** Same as {@link #createModuleInventory(int)}, but with the caller's own rule for which items a slot accepts
@@ -192,6 +219,12 @@ public abstract class MachineBaseBlockEntity extends BlockEntity{
             @Override
             public boolean isItemValid(int slot, net.minecraft.world.item.ItemStack stack) {
                 return validator.test(stack);
+            }
+
+            // Modules are not stackable resources: one per slot, as the gadget loadouts already have it.
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
             }
 
             // Locks a Capacity Module in place while removing it would leave a tank over its
@@ -221,7 +254,26 @@ public abstract class MachineBaseBlockEntity extends BlockEntity{
      * is still holding more than the capacity that would result once this specific Module's own
      * bonus is subtracted -- see {@link #capacityModuleBonus}/{@link #getCapacityBonus}. */
     protected boolean canRemoveModule(int slot) {
+        List<? extends FluidTank> tanks = getCapacityTanks();
+        if (tanks.isEmpty()) return true;
+        int thisBonus = capacityModuleBonus(getModules().get(slot));
+        if (thisBonus == 0) return true;
+        int newCapacity = getBaseModuleCapacity() + (getCapacityBonus() - thisBonus);
+        for (FluidTank tank : tanks) {
+            if (tank.getFluid().getAmount() > newCapacity) return false;
+        }
         return true;
+    }
+
+    /** The tanks a Capacity Module widens: none by default. A machine with tanks lists them here, and the shared code applies the
+     * bonus to each and locks a Capacity Module in place while a tank holds more than it would hold without it. */
+    protected List<? extends FluidTank> getCapacityTanks() {
+        return List.of();
+    }
+
+    /** The capacity each of {@link #getCapacityTanks()} has with no Capacity Module. */
+    protected int getBaseModuleCapacity() {
+        return 0;
     }
 
     /** Re-applies {@link #getCapacityBonus} to every tank a Capacity-Module-bearing consumer has --
@@ -229,6 +281,12 @@ public abstract class MachineBaseBlockEntity extends BlockEntity{
      * (a saved consumer's tanks are freshly constructed at base capacity before load, so an
      * already-installed Capacity Module needs re-applying). */
     protected void applyCapacityBonus() {
+        List<? extends FluidTank> tanks = getCapacityTanks();
+        if (tanks.isEmpty()) return;
+        int capacity = getBaseModuleCapacity() + getCapacityBonus();
+        for (FluidTank tank : tanks) {
+            tank.setCapacity(capacity);
+        }
     }
 
     /** Total mB every currently-installed Capacity Module grants, summed linearly (no diminishing
@@ -236,18 +294,37 @@ public abstract class MachineBaseBlockEntity extends BlockEntity{
      * by default. A consumer with fluid tanks and a Module slot overrides this to sum over its own
      * {@code MODULE_INVENTORY}. */
     protected int getCapacityBonus() {
-        return 0;
+        return getInstalledCapacityBonus();
+    }
+
+    /** The module stacks in this machine's general Module slots (empty for a machine with none). */
+    @Override
+    public java.util.List<net.minecraft.world.item.ItemStack> getModules() {
+        java.util.List<net.minecraft.world.item.ItemStack> stacks = new java.util.ArrayList<>();
+        if (this instanceof net.scruffy.dermicraft.interfaces.IModuleTabMachine tabMachine) {
+            net.neoforged.neoforge.items.ItemStackHandler handler = tabMachine.getModuleInventory();
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                stacks.add(handler.getStackInSlot(slot));
+            }
+        }
+        return stacks;
+    }
+
+    private static final java.util.Set<net.scruffy.dermicraft.module.ModuleKind> MACHINE_MODULE_KINDS = java.util.EnumSet.of(
+            net.scruffy.dermicraft.module.ModuleKind.WORK_SPEED, net.scruffy.dermicraft.module.ModuleKind.CAPACITY,
+            net.scruffy.dermicraft.module.ModuleKind.SAFETY);
+
+    /** The kinds a processing machine does something with by default: speed, capacity and hazard tolerance. */
+    @Override
+    public java.util.Set<net.scruffy.dermicraft.module.ModuleKind> getSupportedModuleKinds() {
+        return MACHINE_MODULE_KINDS;
     }
 
     /** Reads {@code ModDataMaps.CAPACITY_MODULE_PROPERTIES} off a single Module stack -- 0 if
      * empty or not a Capacity Module. Shared by every {@link #getCapacityBonus}/
      * {@link #canRemoveModule} override so the data-map lookup lives in exactly one place. */
     protected static int capacityModuleBonus(net.minecraft.world.item.ItemStack module) {
-        if (module.isEmpty()) return 0;
-        net.scruffy.dermicraft.property.CapacityModuleProperties props =
-                net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(module.getItem())
-                        .getData(net.scruffy.dermicraft.datagen.datamaps.ModDataMaps.CAPACITY_MODULE_PROPERTIES);
-        return props == null ? 0 : props.bonusAmount();
+        return net.scruffy.dermicraft.module.ModuleMath.capacityOf(module);
     }
 
     /** One-time migration helper for a machine moving its Module slot out of a combined INVENTORY

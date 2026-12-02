@@ -51,7 +51,7 @@ import java.util.List;
  * {@link SippingGlowLayer}) was validated separately against demo state; this class now drives
  * those from real per-stack state instead.
  */
-public class SippingItem extends Item implements GeoItem, IHaveFluidData, IGadget, IHaveModules, IWorkbenchSwappable {
+public class SippingItem extends Item implements GeoItem, IHaveFluidData, IGadget, IHaveModules, IWorkbenchSwappable, net.scruffy.dermicraft.module.IModuleGadget {
 
     public static final int CAPACITY = 1000;
 
@@ -67,9 +67,16 @@ public class SippingItem extends Item implements GeoItem, IHaveFluidData, IGadge
     /** Module loadout size -- third consumer of the shared Module system, same rationale as
      * Drinker's identical constant: 1 general-purpose slot, Safety-only catalog, no mouthpiece-style
      * specialties competing for the budget. Backed by {@link ModDataComponentTypes#SIPPING_MODULE_DATA}. */
-    public static final int MODULE_SLOT_COUNT = 1;
-    /** Exactly one Module per slot -- these aren't stackable resources. */
-    public static final int MODULE_SLOT_CAPACITY = IHaveModules.DEFAULT_MODULE_SLOT_CAPACITY;
+    /** This gadget's module loadout: its own component, slot count, panel position and the module kinds it supports. */
+    public static final net.scruffy.dermicraft.module.GadgetLoadout LOADOUT = new net.scruffy.dermicraft.module.GadgetLoadout(
+            ModDataComponentTypes.SIPPING_MODULE_DATA, 1, 8, 27, 20,
+            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.SAFETY, net.scruffy.dermicraft.module.ModuleKind.CAPACITY, net.scruffy.dermicraft.module.ModuleKind.KEEP_ON_DEATH));
+    public static final int MODULE_SLOT_COUNT = LOADOUT.getSlotCount();
+
+    @Override
+    public net.scruffy.dermicraft.module.GadgetLoadout getLoadout() {
+        return LOADOUT;
+    }
 
     /** Same field-swap cost shape as Eater's/Drinker's own Module slot -- see those classes'
      * identical constant for the reasoning. */
@@ -82,14 +89,13 @@ public class SippingItem extends Item implements GeoItem, IHaveFluidData, IGadge
      * Module makes Sipping a valid destination/source for that hazard in either mode, not just one.
      */
     public static HazardProfile installedHazardProfile(ItemStack stack) {
-        return IHaveModules.installedHazardProfile(stack, ModDataComponentTypes.SIPPING_MODULE_DATA.get(),
-                MODULE_SLOT_COUNT, HazardProfile.TIER_1);
+        return LOADOUT.getHazardProfile(stack, HazardProfile.TIER_1);
     }
 
     /** Real, current Storage-mode buffer capacity: {@link #CAPACITY} plus whatever Capacity
      * Module(s) are installed -- see {@code IHaveModules#capacityBonus}. */
     public static int effectiveCapacity(ItemStack sippingStack) {
-        return CAPACITY + IHaveModules.capacityBonus(sippingStack, ModDataComponentTypes.SIPPING_MODULE_DATA.get(), MODULE_SLOT_COUNT);
+        return CAPACITY + LOADOUT.getCapacityBonus(sippingStack);
     }
 
     /** Current buffer contents, read via the registered fluid capability -- Storage mode only has a
@@ -260,8 +266,8 @@ public class SippingItem extends Item implements GeoItem, IHaveFluidData, IGadge
     // under exactly the slot SippingSwapPanel builds, same convention every other panel constant in
     // this mod follows. Same coordinates as Drinker's own Module slot -- no reason for these to
     // differ between the two single-slot gadgets.
-    public static final int MODULE_SLOT_X = 8;
-    public static final int MODULE_SLOT_Y = 27;
+    public static final int MODULE_SLOT_X = LOADOUT.getSlotX();
+    public static final int MODULE_SLOT_Y = LOADOUT.getSlotY();
 
     // Buffer gauge + fill/drain slot -- same tank-above-slot pairing as Drinker's own (and Sunder's/
     // Shatter's fuel gauge before that), same coordinates as Drinker's DRAIN_SLOT_X/Y since nothing
@@ -296,17 +302,13 @@ public class SippingItem extends Item implements GeoItem, IHaveFluidData, IGadge
         private SippingSwapPanel(java.util.function.Supplier<ItemStack> gadgetStackSupplier, boolean fieldHosted) {
             this.gadgetStackSupplier = gadgetStackSupplier;
             this.fieldHosted = fieldHosted;
-            this.moduleHandler = IHaveItemData.liveHandler(() -> new IHaveItemData.BulkItemHandler(gadgetStackSupplier.get(),
-                    ModDataComponentTypes.SIPPING_MODULE_DATA.get(), MODULE_SLOT_COUNT, MODULE_SLOT_CAPACITY,
-                    candidate -> candidate.is(ModTags.Items.MODULES)));
+            this.moduleHandler = LOADOUT.createHandler(gadgetStackSupplier);
         }
 
         @Override
         public List<Slot> slots(int panelX, int panelY, java.util.function.BooleanSupplier active) {
-            List<Slot> slots = new java.util.ArrayList<>(IHaveModules.buildModuleSlots(moduleHandler, MODULE_SLOT_COUNT,
-                    panelX + MODULE_SLOT_X + 1, panelY + MODULE_SLOT_Y + 1, 0, active, () -> moduleSlotChanged = true,
-                    slot -> IHaveModules.mayRemoveCapacityModule(gadgetStackSupplier.get(), ModDataComponentTypes.SIPPING_MODULE_DATA.get(),
-                            MODULE_SLOT_COUNT, slot, CAPACITY, bufferContents(gadgetStackSupplier.get()).getAmount())));
+            List<Slot> slots = new java.util.ArrayList<>(LOADOUT.createSlots(gadgetStackSupplier, moduleHandler, panelX, panelY, active,
+                    () -> moduleSlotChanged = true, CAPACITY, () -> bufferContents(gadgetStackSupplier.get()).getAmount()));
             slots.add(new FillDrainSlot(panelX + FILL_DRAIN_SLOT_X + 1, panelY + FILL_DRAIN_SLOT_Y + 1, active));
             return slots;
         }

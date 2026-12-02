@@ -156,7 +156,7 @@ public class SunderEvents {
 
         ChainProperties chain = SunderItem.chainProperties(tool);
         boolean freeSmelt = chain != null && chain.smeltsLogs();
-        boolean moduleSmelt = SunderItem.hasModule(tool, ModTags.Items.MODULE_SMELTING);
+        boolean moduleSmelt = SunderItem.LOADOUT.hasModule(tool, net.scruffy.dermicraft.module.ModuleKind.SMELTING);
         if (!freeSmelt && !moduleSmelt) return;
 
         ServerLevel level = event.getLevel();

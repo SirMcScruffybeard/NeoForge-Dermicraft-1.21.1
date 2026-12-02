@@ -75,7 +75,7 @@ import java.util.UUID;
  * its destination. That's the whole reason this item's tick loop is simpler than DRINKER's
  * despite sharing the same held-trigger identity and mode cycle.
  */
-public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData, IHaveItemData, IHaveModules, IWorkbenchSwappable {
+public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData, IHaveItemData, IHaveModules, IWorkbenchSwappable, net.scruffy.dermicraft.module.IModuleGadget {
 
     /** Aggregate/Beam fuel tank -- 2026-08-27, closing a real balance gap: mining via either Module
      * previously cost nothing at all. Same 1000 mB base as Sunder/Shatter/Drinker, Capacity Module
@@ -86,16 +86,23 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
     public static final int FUEL_CAPACITY = 1000;
 
     public static int effectiveCapacity(ItemStack eaterStack) {
-        return FUEL_CAPACITY + IHaveModules.capacityBonus(eaterStack, ModDataComponentTypes.MODULE_DATA.get(), MODULE_SLOT_COUNT);
+        return FUEL_CAPACITY + LOADOUT.getCapacityBonus(eaterStack);
     }
 
     /** Gadget Module loadout size -- see dermicraft-gadget-notes.md -> Gadget upgrade points ->
      * Modules direction note's worked Eater example ("3 general-purpose slots, no type
      * reservation"). Backed by {@link ModDataComponentTypes#MODULE_DATA}, independent of the item
      * buffer above (same stack, two separate components). */
-    public static final int MODULE_SLOT_COUNT = 3;
-    /** Exactly one Module per slot -- these aren't stackable resources. */
-    public static final int MODULE_SLOT_CAPACITY = 1;
+    /** This gadget's module loadout: its own component, slot count, panel position and the module kinds it supports. */
+    public static final net.scruffy.dermicraft.module.GadgetLoadout LOADOUT = new net.scruffy.dermicraft.module.GadgetLoadout(
+            ModDataComponentTypes.MODULE_DATA, 3, 8, 27, 20,
+            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.AGGREGATE, net.scruffy.dermicraft.module.ModuleKind.BEAM, net.scruffy.dermicraft.module.ModuleKind.FLUID_BYPASS, net.scruffy.dermicraft.module.ModuleKind.SMELTING, net.scruffy.dermicraft.module.ModuleKind.SAFETY, net.scruffy.dermicraft.module.ModuleKind.CAPACITY, net.scruffy.dermicraft.module.ModuleKind.KEEP_ON_DEATH));
+    public static final int MODULE_SLOT_COUNT = LOADOUT.getSlotCount();
+
+    @Override
+    public net.scruffy.dermicraft.module.GadgetLoadout getLoadout() {
+        return LOADOUT;
+    }
 
     /** Brief "can't use Eater again yet" cooldown applied after a completed field (Scrench) Module
      * swap -- Eater's own flavor of Scrench field cost, deliberately not Sunder's movement penalty
@@ -206,7 +213,7 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
      * {@link #aggregateTick} run at all. */
     private boolean hasVacuumTarget(Level level, Player player, ItemStack stack) {
         if (!nearbyVacuumTargets(level, player, stack).isEmpty()) return true;
-        if (!hasModule(stack, ModTags.Items.MODULE_AGGREGATE) && !hasModule(stack, ModTags.Items.MODULE_BEAM)) return false;
+        if (!LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.AGGREGATE) && !LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.BEAM)) return false;
         return aggregateTarget(level, player, stack) != null;
     }
 
@@ -385,7 +392,7 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
         // Never active for loose-item vacuuming (see vacuumTick above): this only ever asks
         // aggregateTarget, which is block-only, so plain item pickup can't produce a beam.
         if (player instanceof ServerPlayer serverPlayer) {
-            boolean canBeamMine = pastWindup && hasModule(stack, ModTags.Items.MODULE_BEAM);
+            boolean canBeamMine = pastWindup && LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.BEAM);
             BlockHitResult beamHit = canBeamMine ? aggregateTarget(level, player, stack) : null;
             net.scruffy.dermicraft.util.GadgetBeamSync.tick(serverPlayer, beamHit != null,
                     beamHit != null ? beamHit.getLocation() : null);
@@ -522,7 +529,7 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
     private static int routeIncoming(Level level, ItemStack self, Player player, ItemStack ground) {
         DrinkerModeData.Mode mode = modeData(self).mode();
 
-        if (mode != DrinkerModeData.Mode.DISPOSAL && hasModule(self, ModTags.Items.MODULE_SMELTING)) {
+        if (mode != DrinkerModeData.Mode.DISPOSAL && LOADOUT.hasModule(self, net.scruffy.dermicraft.module.ModuleKind.SMELTING)) {
             Optional<AutoSmeltUtil.SmeltResult> smelted = AutoSmeltUtil.smeltOne(level, ground);
             if (smelted.isPresent()) {
                 AutoSmeltUtil.SmeltResult result = smelted.get();
@@ -650,7 +657,7 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
      * preserve via hunger. No fuel simply means the Module can't be used right now.
      */
     private void aggregateTick(Level level, Player player, ItemStack stack) {
-        if (!hasModule(stack, ModTags.Items.MODULE_AGGREGATE) && !hasModule(stack, ModTags.Items.MODULE_BEAM)) return;
+        if (!LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.AGGREGATE) && !LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.BEAM)) return;
         if (level.getGameTime() % AGGREGATE_STEP_TICKS != 0) return;
         if (!(level instanceof ServerLevel serverLevel)) return;
 
@@ -798,7 +805,7 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
      */
     @Nullable
     public static BlockHitResult aggregateTarget(Level level, Player player, ItemStack stack) {
-        boolean fluidBypass = hasModule(stack, ModTags.Items.MODULE_FLUID_BYPASS);
+        boolean fluidBypass = LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.FLUID_BYPASS);
         Vec3 eyePos = player.getEyePosition();
         Vec3 endPos = eyePos.add(player.getLookAngle().scale(RADIUS));
 
@@ -811,14 +818,14 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
         if (fluidBypass && !fluidPathTolerated(level, eyePos, hit.getLocation(), profile)) return null;
 
         BlockState targetState = level.getBlockState(hit.getBlockPos());
-        if (hasModule(stack, ModTags.Items.MODULE_AGGREGATE)) {
+        if (LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.AGGREGATE)) {
             if (targetState.is(ModTags.Blocks.AGGREGATE)) return hit;
             if (targetState.is(ModTags.Blocks.AGGREGATE_HOT)
                     && profile.tolerates(HazardFamily.THERMAL)) return hit;
             if (targetState.is(ModTags.Blocks.AGGREGATE_METAPHYSICAL)
                     && profile.tolerates(HazardFamily.METAPHYSICAL)) return hit;
         }
-        if (hasModule(stack, ModTags.Items.MODULE_BEAM) && targetState.is(ModTags.Blocks.STONE_ORE)) return hit;
+        if (LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.BEAM) && targetState.is(ModTags.Blocks.STONE_ORE)) return hit;
         return null;
     }
 
@@ -852,17 +859,7 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
      * dermicraft-progression-notes.md step 2) so every existing call site in this class keeps
      * calling a bare, Eater-specific {@code installedHazardProfile(stack)}. */
     private static HazardProfile installedHazardProfile(ItemStack eaterStack) {
-        return IHaveModules.installedHazardProfile(eaterStack, ModDataComponentTypes.MODULE_DATA.get(),
-                MODULE_SLOT_COUNT, HazardProfile.TIER_1);
-    }
-
-    /** Whether {@code eaterStack} currently has a Module tagged {@code moduleTag} installed in any
-     * of its 3 slots -- the generic capability-query dispatch the Modules direction note describes.
-     * Reads {@link ModDataComponentTypes#MODULE_DATA} directly rather than through the swap panel,
-     * which only exists while a menu actually has this stack's panel open. Thin wrapper over the
-     * shared {@link IHaveModules#hasModule}, same reasoning as {@link #installedHazardProfile}. */
-    public static boolean hasModule(ItemStack eaterStack, TagKey<Item> moduleTag) {
-        return IHaveModules.hasModule(eaterStack, ModDataComponentTypes.MODULE_DATA.get(), MODULE_SLOT_COUNT, moduleTag);
+        return LOADOUT.getHazardProfile(eaterStack, HazardProfile.TIER_1);
     }
 
     ////////////////////IWorkbenchSwappable (Scrench field / Workbench station swap panel)\\\\\\\\\\\\\\\\\\\\
@@ -870,8 +867,8 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
     // Panel layout -- public so ScrenchScreen/WorkbenchScreen can draw the matching backgrounds
     // under exactly the slots EaterSwapPanel builds, without either screen needing to know Eater's
     // internal panel shape beyond these coordinates.
-    public static final int MODULE_SLOT_X = 8;
-    public static final int MODULE_SLOT_Y = 27;
+    public static final int MODULE_SLOT_X = LOADOUT.getSlotX();
+    public static final int MODULE_SLOT_Y = LOADOUT.getSlotY();
     public static final int MODULE_SLOT_SPACING = 20;
 
     // Same row as the Workbench's own gadget/work slot (WorkbenchMenu.WORK_SLOT_Y = 8) -- moved
@@ -929,20 +926,14 @@ public class EaterItem extends Item implements GeoItem, IGadget, IHaveFluidData,
         private EaterSwapPanel(java.util.function.Supplier<ItemStack> gadgetStackSupplier, boolean fieldHosted) {
             this.gadgetStackSupplier = gadgetStackSupplier;
             this.fieldHosted = fieldHosted;
-            this.moduleHandler = IHaveItemData.liveHandler(() -> new IHaveItemData.BulkItemHandler(gadgetStackSupplier.get(),
-                    ModDataComponentTypes.MODULE_DATA.get(), MODULE_SLOT_COUNT, MODULE_SLOT_CAPACITY,
-                    stack -> stack.is(ModTags.Items.MODULES)));
+            this.moduleHandler = LOADOUT.createHandler(gadgetStackSupplier);
             this.bufferHandler = IHaveItemData.liveHandler(() -> new IHaveItemData.BulkItemHandler(gadgetStackSupplier.get(), SLOT_COUNT, SLOT_CAPACITY));
         }
 
         @Override
         public List<Slot> slots(int panelX, int panelY, java.util.function.BooleanSupplier active) {
-            List<Slot> slots = new java.util.ArrayList<>(IHaveModules.buildModuleSlots(moduleHandler, MODULE_SLOT_COUNT,
-                    panelX + MODULE_SLOT_X + 1, panelY + MODULE_SLOT_Y + 1, MODULE_SLOT_SPACING,
-                    active, () -> moduleSlotChanged = true,
-                    slot -> IHaveModules.mayRemoveCapacityModule(gadgetStackSupplier.get(), ModDataComponentTypes.MODULE_DATA.get(),
-                            MODULE_SLOT_COUNT, slot, FUEL_CAPACITY,
-                            gadgetStackSupplier.get().getOrDefault(getDataType(), FluidData.EMPTY).getFluidAmount())));
+            List<Slot> slots = new java.util.ArrayList<>(LOADOUT.createSlots(gadgetStackSupplier, moduleHandler, panelX, panelY, active,
+                    () -> moduleSlotChanged = true, FUEL_CAPACITY, () -> gadgetStackSupplier.get().getOrDefault(getDataType(), FluidData.EMPTY).getFluidAmount()));
 
             for (int i = 0; i < SLOT_COUNT; i++) {
                 int x = panelX + BUFFER_SLOT_X + 1 + i * BUFFER_SLOT_SPACING;

@@ -123,7 +123,7 @@ public class EaterBeamRenderer {
             // EaterItem#inventoryTick's server-side gate -- an Aggregate-tagged hit only ever comes
             // back when Aggregate is ALSO installed, so this single check already covers "beam shows
             // for Aggregate targets too, but only with both Modules").
-            if (!EaterItem.hasModule(stack, ModTags.Items.MODULE_BEAM)) return null;
+            if (!EaterItem.LOADOUT.hasModule(stack, net.scruffy.dermicraft.module.ModuleKind.BEAM)) return null;
             BlockHitResult hit = EaterItem.aggregateTarget(level, player, stack);
             return hit == null ? null : hit.getLocation();
         }

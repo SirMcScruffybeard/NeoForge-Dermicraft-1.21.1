@@ -122,8 +122,7 @@ public class CrawBlockEntity extends EvolvingMachineBlockEntity
     /** General Module slots, 1 to 4 from the tier and resized when the evolution state changes, see
      * {@link #onEvolutionStateChanged()}. Kept apart from INVENTORY, whose limit and validity rules are all
      * bulk-storage-specific. Evolution Modules have their own dedicated slot, so they are refused here. */
-    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount(),
-            stack -> stack.is(ModTags.Items.MODULES) && !isEvolutionModule(stack));
+    public final ItemStackHandler MODULE_INVENTORY = createModuleInventory(getModuleSlotCount());
 
     /** General Module slots, from {@link CrawStats} (the dedicated Evolution slot is separate). */
     @Override

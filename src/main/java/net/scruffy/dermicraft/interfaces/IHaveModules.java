@@ -12,12 +12,12 @@ import net.scruffy.dermicraft.component.BulkItemData;
 import net.scruffy.dermicraft.datagen.datamaps.ModDataMaps;
 import net.scruffy.dermicraft.datagen.tag.ModTags;
 import net.scruffy.dermicraft.hazard.HazardProfile;
-import net.scruffy.dermicraft.property.CapacityModuleProperties;
-import net.scruffy.dermicraft.property.WorkSpeedModuleProperties;
+import net.scruffy.dermicraft.module.GadgetModuleHost;
+import net.scruffy.dermicraft.module.ModuleMath;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -46,21 +46,6 @@ public interface IHaveModules {
     int DEFAULT_MODULE_SLOT_CAPACITY = 1;
 
     /**
-     * Whether {@code stack} currently has a Module tagged {@code moduleTag} installed in any of its
-     * Module slots -- the generic capability-query dispatch the Modules direction note describes
-     * (e.g. {@code hasModule(stack, ModTags.Items.MODULE_BEAM)}).
-     */
-    static boolean hasModule(ItemStack stack, DataComponentType<BulkItemData> moduleDataType,
-                              int moduleSlotCount, TagKey<Item> moduleTag) {
-        BulkItemData data = stack.getOrDefault(moduleDataType, BulkItemData.empty(moduleSlotCount));
-        for (int i = 0; i < moduleSlotCount; i++) {
-            ItemStack module = data.slot(i).asDisplayStack();
-            if (!module.isEmpty() && module.is(moduleTag)) return true;
-        }
-        return false;
-    }
-
-    /**
      * Union of {@code base} with every hazard kind a currently-installed Safety Module grants --
      * see the Modules direction note's "derived capability" section. {@code base} is the
      * consumer's own PERMANENT hazard profile (e.g. {@link HazardProfile#TIER_1} for a consumer
@@ -73,12 +58,7 @@ public interface IHaveModules {
      */
     static HazardProfile installedHazardProfile(ItemStack stack, DataComponentType<BulkItemData> moduleDataType,
                                                  int moduleSlotCount, HazardProfile base) {
-        BulkItemData data = stack.getOrDefault(moduleDataType, BulkItemData.empty(moduleSlotCount));
-        HazardProfile profile = base;
-        for (int i = 0; i < moduleSlotCount; i++) {
-            profile = installedHazardProfile(profile, data.slot(i).asDisplayStack());
-        }
-        return profile;
+        return ModuleMath.installedHazardProfile(base, stacksOf(stack, moduleDataType, moduleSlotCount));
     }
 
     /**
@@ -115,49 +95,9 @@ public interface IHaveModules {
      * module tiers without special-casing. Returns 1.0f (no bonus at all) if none of the given
      * stacks are a real Work Speed Module.
      */
-    static float workSpeedMultiplier(List<ItemStack> modules) {
-        List<Float> bonuses = new ArrayList<>();
-        for (ItemStack module : modules) {
-            if (module.isEmpty() || !module.is(ModTags.Items.MODULE_WORK_SPEED)) continue;
-
-            WorkSpeedModuleProperties properties = BuiltInRegistries.ITEM.wrapAsHolder(module.getItem())
-                    .getData(ModDataMaps.WORK_SPEED_MODULE_PROPERTIES);
-            if (properties == null) continue;
-
-            bonuses.add(properties.speedMultiplier() - 1f);
-        }
-        bonuses.sort(Collections.reverseOrder());
-
-        float totalBonus = 0f;
-        float weight = 1f;
-        for (float bonus : bonuses) {
-            totalBonus += bonus * weight;
-            weight /= 2f;
-        }
-        return 1f + totalBonus;
-    }
-
-    /**
-     * Index of the first slot in {@code gadgetStack}'s Module loadout holding an item tagged
-     * {@code moduleTag}, or -1 if none. Generic capability-query dispatch for a consumer that needs
-     * to know WHICH slot, not just whether one exists (e.g. to consume it afterward) -- see
-     * {@link #clearModuleSlot}.
-     */
-    static int findModuleSlot(ItemStack gadgetStack, DataComponentType<BulkItemData> moduleDataType,
-                               int moduleSlotCount, TagKey<Item> moduleTag) {
-        BulkItemData data = gadgetStack.getOrDefault(moduleDataType, BulkItemData.empty(moduleSlotCount));
-        for (int i = 0; i < moduleSlotCount; i++) {
-            if (data.slot(i).asDisplayStack().is(moduleTag)) return i;
-        }
-        return -1;
-    }
-
-    /** Empties one Module slot on {@code gadgetStack} in place -- the consumed-on-trigger half of
-     * a Keep-on-Death Module (Salvage), found via {@link #findModuleSlot} first. */
-    static void clearModuleSlot(ItemStack gadgetStack, DataComponentType<BulkItemData> moduleDataType,
-                                 int moduleSlotCount, int slotIndex) {
-        BulkItemData data = gadgetStack.getOrDefault(moduleDataType, BulkItemData.empty(moduleSlotCount));
-        gadgetStack.set(moduleDataType, data.withSlot(slotIndex, net.scruffy.dermicraft.component.BulkSlot.EMPTY));
+    /** The module stacks of a gadget's loadout, one per slot (empty ones included), read off its component. */
+    static List<ItemStack> stacksOf(ItemStack gadgetStack, DataComponentType<BulkItemData> moduleDataType, int moduleSlotCount) {
+        return new GadgetModuleHost(gadgetStack, moduleDataType, moduleSlotCount, Set.of()).getModules();
     }
 
     /**
@@ -169,12 +109,7 @@ public interface IHaveModules {
      * {@code ItemStackHandler}).
      */
     static int capacityBonus(ItemStack gadgetStack, DataComponentType<BulkItemData> moduleDataType, int moduleSlotCount) {
-        BulkItemData data = gadgetStack.getOrDefault(moduleDataType, BulkItemData.empty(moduleSlotCount));
-        int total = 0;
-        for (int i = 0; i < moduleSlotCount; i++) {
-            total += capacityModuleBonus(data.slot(i).asDisplayStack());
-        }
-        return total;
+        return ModuleMath.capacityBonus(stacksOf(gadgetStack, moduleDataType, moduleSlotCount));
     }
 
     /** Reads {@code ModDataMaps.CAPACITY_MODULE_PROPERTIES} off a single Module stack -- 0 if empty
@@ -182,10 +117,7 @@ public interface IHaveModules {
      * reads, kept as its own copy here since machines and gadgets have no shared base class to hang
      * one implementation off of. */
     static int capacityModuleBonus(ItemStack module) {
-        if (module.isEmpty()) return 0;
-        CapacityModuleProperties props = BuiltInRegistries.ITEM.wrapAsHolder(module.getItem())
-                .getData(ModDataMaps.CAPACITY_MODULE_PROPERTIES);
-        return props == null ? 0 : props.bonusAmount();
+        return ModuleMath.capacityOf(module);
     }
 
     /**

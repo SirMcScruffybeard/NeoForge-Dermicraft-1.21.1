@@ -16,6 +16,7 @@ record StatValues(
         double[] skinTankCapacityMb, double[] crawStacks, double[] fieldSize, double[] fieldDistance, double[] fieldHeight, double[] inputSlots, double logsPerFuelStep,
         double[] hunterDamage, double[] hunterHitsPerCycle, double hunterFuelStepsPerHit,
         double[] hunterPopulationCap, double hunterWeaponWearPerHit,
+        net.scruffy.dermicraft.module.StackingRule workSpeedStacking, net.scruffy.dermicraft.module.StackingRule capacityStacking,
         double overgrowthPercent, int overgrowthMaxLevel,
         int hungerDamagePerCycle, float unfueledSpeed,
         double[] evolutionTierSeconds, double evolutionHazardNewSeconds, double evolutionHazardUpgradeSeconds,
