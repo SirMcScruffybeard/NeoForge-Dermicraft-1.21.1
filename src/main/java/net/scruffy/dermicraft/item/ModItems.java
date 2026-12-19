@@ -270,6 +270,35 @@ public class ModItems {
     public static final DeferredItem<Item> ENDERDICTION_MODULE = ITEMS.register("enderdiction_module",
             () -> new Item(new Item.Properties()));
 
+    // Amnesia Module (Mr. Hunter, Control family) and the Ward family: five single-protection Ward Modules and the combined
+    // Environmental Ward. Plain items for now (basic items to check the textures); behavior, tags and recipes come later.
+    public static final DeferredItem<Item> AMNESIA_MODULE = ITEMS.register("amnesia_module",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> EXPLOSION_WARD_MODULE = ITEMS.register("explosion_ward_module",
+            () -> new net.scruffy.dermicraft.item.custom.WardModuleItem(new Item.Properties()));
+    public static final DeferredItem<Item> MOB_GRIEF_WARD_MODULE = ITEMS.register("mob_grief_ward_module",
+            () -> new net.scruffy.dermicraft.item.custom.WardModuleItem(new Item.Properties()));
+    public static final DeferredItem<Item> FARMLAND_TRAMPLE_WARD_MODULE = ITEMS.register("farmland_trample_ward_module",
+            () -> new net.scruffy.dermicraft.item.custom.WardModuleItem(new Item.Properties()));
+    public static final DeferredItem<Item> WITHER_WARD_MODULE = ITEMS.register("wither_ward_module",
+            () -> new net.scruffy.dermicraft.item.custom.WardModuleItem(new Item.Properties()));
+    public static final DeferredItem<Item> FIRE_WARD_MODULE = ITEMS.register("fire_ward_module",
+            () -> new net.scruffy.dermicraft.item.custom.WardModuleItem(new Item.Properties()));
+    public static final DeferredItem<Item> ENVIRONMENTAL_WARD_MODULE = ITEMS.register("environmental_ward_module",
+            () -> new net.scruffy.dermicraft.item.custom.WardModuleItem(new Item.Properties()));
+
+    // Mr. Hunter's Wither bait: a Hunter spawns a Wither from it (see the hunter_bait data map). Plain item; made from skulls and soul sand.
+    // The Ward Module Frame: the inert base of the Ward family, a Module Frame cased in Iron Bars. Crafting item, fits no slot.
+    public static final DeferredItem<Item> WARD_MODULE_FRAME = ITEMS.register("ward_module_frame",
+            () -> new Item(new Item.Properties()));
+
+    // The Control Module Frame: the inert base of the Control family (Enderdiction, Amnesia). Crafting item, fits no slot.
+    public static final DeferredItem<Item> CONTROL_MODULE_FRAME = ITEMS.register("control_module_frame",
+            () -> new Item(new Item.Properties()));
+
+    public static final DeferredItem<Item> WITHER_BAIT = ITEMS.register("wither_bait",
+            () -> new Item(new Item.Properties()));
+
     // Evolution Modules. The Frame is the inert base (it fits the Evolution slot and does nothing); the
     // loaded modules are each their own item: Tier and Overgrowth stacks carry the level to raise to as a component,
     // the hazard modules are one item per variant (family and level from the hazard_module data map). See EvolutionModuleItem.

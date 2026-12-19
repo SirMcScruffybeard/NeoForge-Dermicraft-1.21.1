@@ -683,6 +683,24 @@ public class ModFluidTypes {
                             .canConvertToSource(false)
             ));
 
+    // Wither Ichor: slate blue-grey, the cold of a Wither's charge. Ordinary temperature (the heat is used up in making it), dim glow.
+    public static final Supplier<FluidType> WITHER_ICHOR_FLUID_TYPE = registerFluidType("wither_ichor_fluid",
+            new BaseFluidType(CHUNKY_FLUID_STILL_RL, CHUNKY_FLUID_FLOWING_RL, WATER_OVERLAY_RL, 0xFF5E6B7A,
+                    setColorVector(94, 107, 122),
+                    FluidType.Properties.create()
+                            .viscosity(4000)
+                            .density(2800)
+                            .temperature(300)
+                            .motionScale(0.006)
+                            .lightLevel(4)
+                            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                            .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
+                            .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)
+                            .canExtinguish(false)
+                            .canHydrate(false)
+                            .canConvertToSource(false)
+            ));
+
     public static final Supplier<FluidType> INFERNAL_ICHOR_FLUID_TYPE = registerFluidType("infernal_ichor_fluid",
             new BaseFluidType(CHUNKY_FLUID_STILL_RL, CHUNKY_FLUID_FLOWING_RL, WATER_OVERLAY_RL, 0xFF7A1F3D,
                     setColorVector(122, 31, 61),

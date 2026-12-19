@@ -1,0 +1,13 @@
+{
+  "type": "dermicraft:mutating",
+  "fluid": "minecraft:water",
+  "fluid_amount": 4000,
+  "ingredient": {
+    "item": "dermicraft:ward_module_frame"
+  },
+  "result": {
+    "count": 1,
+    "id": "dermicraft:fire_ward_module"
+  },
+  "ticks": 200
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": {
+      "item": "dermicraft:module_frame"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    "RRR",
+    "RFR",
+    "RRR"
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:control_module_frame"
+  }
+}

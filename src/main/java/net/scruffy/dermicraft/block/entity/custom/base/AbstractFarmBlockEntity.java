@@ -6,6 +6,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -62,7 +63,7 @@ import java.util.List;
  */
 public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
         implements MenuProvider, IHaveInventory, IHasChannels, IModuleTabMachine,
-        net.scruffy.dermicraft.interfaces.IEvolvingMachine {
+        net.scruffy.dermicraft.interfaces.IEvolvingMachine, net.scruffy.dermicraft.module.IAreaModuleHost {
 
     public static final int MIN_FIELD_SIZE = 1;
     public static final int DEFAULT_FIELD_SIZE = 3;
@@ -293,9 +294,9 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     }
 
     private static final java.util.Set<net.scruffy.dermicraft.module.ModuleKind> FARM_MODULE_KINDS =
-            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.WORK_SPEED);
+            java.util.EnumSet.of(net.scruffy.dermicraft.module.ModuleKind.WORK_SPEED, net.scruffy.dermicraft.module.ModuleKind.WARD);
 
-    /** Only Work Speed Modules do anything on a farm machine; a machine with more (Mr. Hunter) overrides this. */
+    /** Work Speed Modules and the Ward Modules do something on a farm machine; a machine with more (Mr. Hunter) overrides this. */
     @Override
     public java.util.Set<net.scruffy.dermicraft.module.ModuleKind> getSupportedModuleKinds() {
         return FARM_MODULE_KINDS;
@@ -778,11 +779,85 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
         fuelOwed -= whole;
     }
 
+    /** A module acting costs fuel steps from the same tank as the machine's work; with too little fuel for a step it cannot
+     * pay and the module does nothing that time. */
+    @Override
+    public boolean spendModuleFuel(float steps) {
+        if (steps <= 0f) return true;
+        if (!FUEL_TANK.hasEnoughFuel(fuelPerStep())) return false;
+        burnFuel(steps);
+        return true;
+    }
+
+    // ---- Ward Modules ---------------------------------------------------------------------------------
+
+    /** How long the area a Ward Module covers is reused before it is worked out again (a resized field shows up within this). */
+    private static final int MODULE_AREA_REFRESH_TICKS = 40;
+    /** How often the Fire Ward sweeps the area for fire. */
+    private static final int FIRE_SWEEP_INTERVAL_TICKS = 10;
+    /** How long a hand-lit spot is remembered when no fire shows up there (a failed light). */
+    private static final int HAND_LIT_GRACE_TICKS = 40;
+
+    private AABB moduleArea;
+    private long moduleAreaStamp = Long.MIN_VALUE;
+    /** Spots where a player lit a fire by hand (flint and steel, fire charge), mapped to when; the Fire Ward leaves those alone. */
+    private final java.util.Map<BlockPos, Long> handLitFires = new java.util.HashMap<>();
+
+    /**
+     * The area the Ward Modules cover: the box the range preview draws. Cached, because events ask for it on every explosion
+     * and every landing in the world; Mr. Hunter and Mr. Shepherd override it with their exact (cheap) pen.
+     */
+    @Override
+    public AABB getModuleArea() {
+        long now = level == null ? 0 : level.getGameTime();
+        if (moduleArea == null || level == null || now - moduleAreaStamp >= MODULE_AREA_REFRESH_TICKS || now < moduleAreaStamp) {
+            moduleArea = level == null ? new AABB(worldPosition) : getFieldBox(level);
+            moduleAreaStamp = now;
+        }
+        return moduleArea;
+    }
+
+    /** A player lit a fire at this spot by hand: the Fire Ward leaves it alone (what it spreads to is removed). */
+    public void noteHandLitFire(BlockPos pos) {
+        if (level == null) return;
+        handLitFires.put(pos.immutable(), level.getGameTime());
+        setChanged();
+    }
+
+    /**
+     * The Fire Ward's sweep: every few ticks, fire inside the area is removed unless a player lit it by hand, each removal paying
+     * the module's per-event fuel (a host that cannot pay leaves the fire). Vanilla has no event for fire spreading or being
+     * lit, so this looks for the fire instead of preventing it.
+     */
+    private void tickFireSweep(ServerLevel serverLevel) {
+        if (serverLevel.getGameTime() % FIRE_SWEEP_INTERVAL_TICKS != 0 || !grantsProtection(net.scruffy.dermicraft.module.WardProtection.FIRE)) return;
+
+        long now = serverLevel.getGameTime();
+        handLitFires.entrySet().removeIf(entry -> !(serverLevel.getBlockState(entry.getKey()).getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock)
+                && now - entry.getValue() > HAND_LIT_GRACE_TICKS);
+
+        AABB area = getModuleArea();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int x = Mth.floor(area.minX); x < Mth.ceil(area.maxX); x++) {
+            for (int z = Mth.floor(area.minZ); z < Mth.ceil(area.maxZ); z++) {
+                if (!serverLevel.hasChunkAt(cursor.set(x, worldPosition.getY(), z))) continue;
+                for (int y = Mth.floor(area.minY); y < Mth.ceil(area.maxY); y++) {
+                    cursor.set(x, y, z);
+                    if (!(serverLevel.getBlockState(cursor).getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock)) continue;
+                    if (handLitFires.containsKey(cursor)) continue;
+                    if (!tryUseProtection(net.scruffy.dermicraft.module.WardProtection.FIRE)) return;
+                    serverLevel.removeBlock(cursor, false);
+                }
+            }
+        }
+    }
+
     // ---- Tick ---------------------------------------------------------------------------------------
 
     public void tick(Level level) {
         if (level.isClientSide) return;
         syncEvolutionBlockState(); // mirrors the tier and Overgrowth stage into the block state, which picks the plate and accents
+        if (level instanceof ServerLevel wardLevel) tickFireSweep(wardLevel); // the Fire Ward looks for fire whether or not the machine has fuel for work
 
         // Auto-dispense: the output goes to whatever is below, fuel or no fuel (output is never held hostage by an empty tank).
         if (autoDrainEnabled && net.scruffy.dermicraft.util.ModMath.Time.hasSecondsPassed(level, 5)) drainOutputs(level);
@@ -1097,6 +1172,10 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
         int lightIndex = 0;
         for (BlockPos p : placedLights) lights[lightIndex++] = p.asLong();
         tag.putLongArray("lights", lights);
+        long[] handLit = new long[handLitFires.size()];
+        int handLitIndex = 0;
+        for (BlockPos p : handLitFires.keySet()) handLit[handLitIndex++] = p.asLong();
+        tag.putLongArray("hand_lit_fires", handLit);
         tag.put("module_inventory", MODULE_INVENTORY.serializeNBT(registries));
         tag.put("input_inventory", INPUT_INVENTORY.serializeNBT(registries));
     }
@@ -1115,6 +1194,8 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
         if (tag.contains("fieldHeight")) fieldHeight = snapFieldHeight(tag.getInt("fieldHeight"));
         placedLights.clear();
         for (long l : tag.getLongArray("lights")) placedLights.add(BlockPos.of(l));
+        handLitFires.clear();
+        for (long l : tag.getLongArray("hand_lit_fires")) handLitFires.put(BlockPos.of(l), 0L); // kept while fire burns there, dropped once the spot is seen without it
         if (tag.contains("input_inventory")) {
             loadItemHandler(INPUT_INVENTORY, getInputSlotCount(), registries, tag.getCompound("input_inventory"));
         }

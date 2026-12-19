@@ -1,0 +1,13 @@
+{
+  "type": "dermicraft:mutating",
+  "fluid": "dermicraft:source_wither_ichor",
+  "fluid_amount": 4000,
+  "ingredient": {
+    "item": "dermicraft:ward_module_frame"
+  },
+  "result": {
+    "count": 1,
+    "id": "dermicraft:wither_ward_module"
+  },
+  "ticks": 200
+}

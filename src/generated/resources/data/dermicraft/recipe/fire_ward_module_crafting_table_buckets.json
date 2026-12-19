@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": {
+      "item": "dermicraft:ward_module_frame"
+    },
+    "W": {
+      "item": "minecraft:water_bucket"
+    }
+  },
+  "pattern": [
+    " W ",
+    "WFW",
+    " W "
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:fire_ward_module"
+  }
+}

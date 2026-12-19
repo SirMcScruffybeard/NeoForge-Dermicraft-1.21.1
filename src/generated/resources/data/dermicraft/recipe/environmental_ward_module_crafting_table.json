@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "dermicraft:explosion_ward_module"
+    },
+    {
+      "item": "dermicraft:mob_grief_ward_module"
+    },
+    {
+      "item": "dermicraft:farmland_trample_ward_module"
+    },
+    {
+      "item": "dermicraft:wither_ward_module"
+    },
+    {
+      "item": "dermicraft:fire_ward_module"
+    },
+    {
+      "item": "dermicraft:ward_module_frame"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:environmental_ward_module"
+  }
+}

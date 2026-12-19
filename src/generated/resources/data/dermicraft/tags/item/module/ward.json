@@ -1,0 +1,10 @@
+{
+  "values": [
+    "dermicraft:explosion_ward_module",
+    "dermicraft:mob_grief_ward_module",
+    "dermicraft:farmland_trample_ward_module",
+    "dermicraft:wither_ward_module",
+    "dermicraft:fire_ward_module",
+    "dermicraft:environmental_ward_module"
+  ]
+}

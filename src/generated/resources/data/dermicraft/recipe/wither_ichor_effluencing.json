@@ -1,0 +1,10 @@
+{
+  "type": "dermicraft:effluencing",
+  "fluid_a": "dermicraft:source_wither_colloid",
+  "fluid_a_amount": 100,
+  "fluid_b": "dermicraft:source_protein_pulp",
+  "fluid_b_amount": 200,
+  "result_fluid": "dermicraft:source_wither_ichor",
+  "result_fluid_amount": 300,
+  "ticks": 600
+}

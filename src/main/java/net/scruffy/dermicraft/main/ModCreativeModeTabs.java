@@ -162,7 +162,17 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.OVERWORLD_GATE_MODULE);
                         output.accept(ModItems.NETHER_GATE_MODULE);
                         output.accept(ModItems.END_GATE_MODULE);
+                        output.accept(ModItems.CONTROL_MODULE_FRAME);
+                        output.accept(ModItems.WARD_MODULE_FRAME);
                         output.accept(ModItems.ENDERDICTION_MODULE);
+                        output.accept(ModItems.AMNESIA_MODULE);
+                        output.accept(ModItems.EXPLOSION_WARD_MODULE);
+                        output.accept(ModItems.MOB_GRIEF_WARD_MODULE);
+                        output.accept(ModItems.FARMLAND_TRAMPLE_WARD_MODULE);
+                        output.accept(ModItems.WITHER_WARD_MODULE);
+                        output.accept(ModItems.FIRE_WARD_MODULE);
+                        output.accept(ModItems.ENVIRONMENTAL_WARD_MODULE);
+                        output.accept(ModItems.WITHER_BAIT);
 
                         // Evolution Modules -- the Frame, then one stack per variant of each loaded module (see
                         // ModuleFamilies); Overgrowth is level 1, other levels come from commands.
@@ -247,6 +257,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModFluids.DIRTY_AUROUS_PULP_BUCKET);
                         output.accept(ModFluids.LUMINOUS_ICHOR_BUCKET);
                         output.accept(ModFluids.INFERNAL_ICHOR_BUCKET);
+                        output.accept(ModFluids.WITHER_ICHOR_BUCKET);
 
 
                     }).build());
@@ -320,6 +331,7 @@ public class ModCreativeModeTabs {
         output.accept(ModItemUtil.buildBeakerStack(ModFluids.SOURCE_DIRTY_AUROUS_PULP.get()));
         output.accept(ModItemUtil.buildBeakerStack(ModFluids.SOURCE_LUMINOUS_ICHOR.get()));
         output.accept(ModItemUtil.buildBeakerStack(ModFluids.SOURCE_INFERNAL_ICHOR.get()));
+        output.accept(ModItemUtil.buildBeakerStack(ModFluids.SOURCE_WITHER_ICHOR.get()));
 
     }
 

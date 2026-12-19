@@ -1,0 +1,13 @@
+{
+  "type": "dermicraft:mutating",
+  "fluid": "dermicraft:source_molten_netherite",
+  "fluid_amount": 360,
+  "ingredient": {
+    "item": "dermicraft:gate_module_frame"
+  },
+  "result": {
+    "count": 1,
+    "id": "dermicraft:nether_gate_module"
+  },
+  "ticks": 200
+}

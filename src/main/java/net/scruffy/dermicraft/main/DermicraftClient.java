@@ -106,6 +106,7 @@ public class DermicraftClient {
             renderTranslucentFluid(ModFluids.SOURCE_DIRTY_AUROUS_PULP.get(), ModFluids.FLOWING_DIRTY_AUROUS_PULP.get());
             renderTranslucentFluid(ModFluids.SOURCE_LUMINOUS_ICHOR.get(), ModFluids.FLOWING_LUMINOUS_ICHOR.get());
             renderTranslucentFluid(ModFluids.SOURCE_INFERNAL_ICHOR.get(), ModFluids.FLOWING_INFERNAL_ICHOR.get());
+            renderTranslucentFluid(ModFluids.SOURCE_WITHER_ICHOR.get(), ModFluids.FLOWING_WITHER_ICHOR.get());
         });
     }
 
@@ -157,6 +158,7 @@ public class DermicraftClient {
         registerFluidType(event, ModFluidTypes.DIRTY_AUROUS_PULP_FLUID_TYPE.get());
         registerFluidType(event, ModFluidTypes.LUMINOUS_ICHOR_FLUID_TYPE.get());
         registerFluidType(event, ModFluidTypes.INFERNAL_ICHOR_FLUID_TYPE.get());
+        registerFluidType(event, ModFluidTypes.WITHER_ICHOR_FLUID_TYPE.get());
 
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
             private final net.scruffy.dermicraft.item.custom.SippingItemRenderer renderer =

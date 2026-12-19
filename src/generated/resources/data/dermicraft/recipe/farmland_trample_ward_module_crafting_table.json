@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": {
+      "item": "dermicraft:ward_module_frame"
+    },
+    "H": {
+      "item": "minecraft:hay_block"
+    }
+  },
+  "pattern": [
+    " H ",
+    "HFH",
+    " H "
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:farmland_trample_ward_module"
+  }
+}

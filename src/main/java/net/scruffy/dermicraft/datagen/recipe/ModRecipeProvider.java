@@ -43,6 +43,16 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
     @Override
     protected void buildRecipes(@NotNull RecipeOutput recipeOutput) {
 
+        // Wither Bait: the Wither build ritual as a recipe, three Wither Skeleton Skulls over a T of four Soul Sand. One bait per craft.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.WITHER_BAIT.get())
+                .pattern("SSS")
+                .pattern("AAA")
+                .pattern(" A ")
+                .define('S', Items.WITHER_SKELETON_SKULL)
+                .define('A', Items.SOUL_SAND)
+                .unlockedBy("has_wither_skeleton_skull", has(Items.WITHER_SKELETON_SKULL))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("wither_bait_crafting_table"));
+
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.FORCEPS)
                 .pattern("I I")
                 .pattern(" N ")
@@ -506,6 +516,199 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('F', ModItems.MODULE_FRAME.get())
                 .unlockedBy("has_module_frame", has(ModItems.MODULE_FRAME.get()))
                 .save(recipeOutput, RecipeBuilders.getResourceLocation("fluid_bypass_module_crafting_table"));
+
+        // ---- Ward Modules (placeholder recipes; expected to change once the Flesh Lab is in) ----
+        // The Ward Module Frame: the Module Frame cased in 8 Iron Bars, or the Mutator route, a Module Frame plus the same 8 bars' worth of Ferrous Pulp.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.WARD_MODULE_FRAME.get())
+                .pattern("BBB")
+                .pattern("BFB")
+                .pattern("BBB")
+                .define('B', Items.IRON_BARS)
+                .define('F', ModItems.MODULE_FRAME.get())
+                .unlockedBy("has_module_frame", has(ModItems.MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("ward_module_frame_crafting_table"));
+        RecipeBuilders.mutate(recipeOutput, "ward_module_frame_mutating", ModItems.MODULE_FRAME.get(),
+                ModFluids.SOURCE_FERROUS_PULP.get(), 8 * MbScale.ofIngotsShared(6, 16), ModItems.WARD_MODULE_FRAME.get(),
+                ModMath.Time.getSecondsToTicks(10));
+
+        // Each single Ward Module is the Ward Module Frame in the middle of four of one ingredient. Explosion (Obsidian) and
+        // Trample (Hay Bales) have no fluid to make a Mutator route from, so they are crafting table only.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.EXPLOSION_WARD_MODULE.get())
+                .pattern(" O ")
+                .pattern("OFO")
+                .pattern(" O ")
+                .define('O', Items.OBSIDIAN)
+                .define('F', ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("explosion_ward_module_crafting_table"));
+
+        // Mob Grief: four Iron Doors (2 ingots each), or the Frame plus those 8 ingots' worth of Ferrous Pulp.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.MOB_GRIEF_WARD_MODULE.get())
+                .pattern(" D ")
+                .pattern("DFD")
+                .pattern(" D ")
+                .define('D', Items.IRON_DOOR)
+                .define('F', ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("mob_grief_ward_module_crafting_table"));
+        RecipeBuilders.mutate(recipeOutput, "mob_grief_ward_module_mutating", ModItems.WARD_MODULE_FRAME.get(),
+                ModFluids.SOURCE_FERROUS_PULP.get(), MbScale.ofIngots(8), ModItems.MOB_GRIEF_WARD_MODULE.get(),
+                ModMath.Time.getSecondsToTicks(10));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.FARMLAND_TRAMPLE_WARD_MODULE.get())
+                .pattern(" H ")
+                .pattern("HFH")
+                .pattern(" H ")
+                .define('H', Items.HAY_BLOCK)
+                .define('F', ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("farmland_trample_ward_module_crafting_table"));
+
+        // Wither: four Wither Ichor (buckets or full Beakers), or the Frame plus 4000 mB of Wither Ichor.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.WITHER_WARD_MODULE.get())
+                .pattern(" I ")
+                .pattern("IFI")
+                .pattern(" I ")
+                .define('I', ModFluids.WITHER_ICHOR_BUCKET.get())
+                .define('F', ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("wither_ward_module_crafting_table_buckets"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.WITHER_WARD_MODULE.get())
+                .pattern(" I ")
+                .pattern("IFI")
+                .pattern(" I ")
+                .define('I', DataComponentIngredient.of(false, ModDataComponentTypes.FLUID_DATA.get(),
+                        net.scruffy.dermicraft.component.FluidData.createData(ModFluids.SOURCE_WITHER_ICHOR.get(),
+                                net.scruffy.dermicraft.item.custom.BeakerItem.CAPACITY), ModBlocks.BEAKER_ITEM.get()))
+                .define('F', ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("wither_ward_module_crafting_table_beakers"));
+        RecipeBuilders.mutate(recipeOutput, "wither_ward_module_mutating", ModItems.WARD_MODULE_FRAME.get(),
+                ModFluids.SOURCE_WITHER_ICHOR.get(), 4000, ModItems.WITHER_WARD_MODULE.get(), ModMath.Time.getSecondsToTicks(10));
+
+        // Fire: four Water (buckets or full Beakers), the mirror of the Thermal Safety Module's lava, or the Frame plus 4000 mB of water.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.FIRE_WARD_MODULE.get())
+                .pattern(" W ")
+                .pattern("WFW")
+                .pattern(" W ")
+                .define('W', Items.WATER_BUCKET)
+                .define('F', ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("fire_ward_module_crafting_table_buckets"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.FIRE_WARD_MODULE.get())
+                .pattern(" W ")
+                .pattern("WFW")
+                .pattern(" W ")
+                .define('W', DataComponentIngredient.of(false, ModDataComponentTypes.FLUID_DATA.get(),
+                        net.scruffy.dermicraft.component.FluidData.createData(Fluids.WATER,
+                                net.scruffy.dermicraft.item.custom.BeakerItem.CAPACITY), ModBlocks.BEAKER_ITEM.get()))
+                .define('F', ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("fire_ward_module_crafting_table_beakers"));
+        RecipeBuilders.mutate(recipeOutput, "fire_ward_module_mutating", ModItems.WARD_MODULE_FRAME.get(),
+                Fluids.WATER, 4000, ModItems.FIRE_WARD_MODULE.get(), ModMath.Time.getSecondsToTicks(10));
+
+        // Environmental Ward: the five singles and a Ward Module Frame, shapeless. No Mutator route, a machine adds nothing here.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, ModItems.ENVIRONMENTAL_WARD_MODULE.get())
+                .requires(ModItems.EXPLOSION_WARD_MODULE.get())
+                .requires(ModItems.MOB_GRIEF_WARD_MODULE.get())
+                .requires(ModItems.FARMLAND_TRAMPLE_WARD_MODULE.get())
+                .requires(ModItems.WITHER_WARD_MODULE.get())
+                .requires(ModItems.FIRE_WARD_MODULE.get())
+                .requires(ModItems.WARD_MODULE_FRAME.get())
+                .unlockedBy("has_ward_module_frame", has(ModItems.WARD_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("environmental_ward_module_crafting_table"));
+
+        // ---- Control Modules (Enderdiction, Amnesia; placeholder recipes, expected to change once the Flesh Lab is in) ----
+        // The Control Module Frame: the Module Frame ringed by 8 Redstone Dust, or the Mutator route, a Module Frame plus the same 8 dust's worth of Molten Redstone.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.CONTROL_MODULE_FRAME.get())
+                .pattern("RRR")
+                .pattern("RFR")
+                .pattern("RRR")
+                .define('R', Items.REDSTONE)
+                .define('F', ModItems.MODULE_FRAME.get())
+                .unlockedBy("has_module_frame", has(ModItems.MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("control_module_frame_crafting_table"));
+        RecipeBuilders.mutate(recipeOutput, "control_module_frame_mutating", ModItems.MODULE_FRAME.get(),
+                ModFluids.SOURCE_MOLTEN_REDSTONE.get(), MbScale.ofIngots(8), ModItems.CONTROL_MODULE_FRAME.get(),
+                ModMath.Time.getSecondsToTicks(10));
+
+        // Enderdiction Module: the Control Module Frame in the middle of four Ender Pearls, or the Frame plus 360 mB of Ender Colloid (a pearl is one unit, 90 mB).
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.ENDERDICTION_MODULE.get())
+                .pattern(" E ")
+                .pattern("EFE")
+                .pattern(" E ")
+                .define('E', Items.ENDER_PEARL)
+                .define('F', ModItems.CONTROL_MODULE_FRAME.get())
+                .unlockedBy("has_control_module_frame", has(ModItems.CONTROL_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("enderdiction_module_crafting_table"));
+        RecipeBuilders.mutate(recipeOutput, "enderdiction_module_mutating", ModItems.CONTROL_MODULE_FRAME.get(),
+                ModFluids.SOURCE_ENDER_COLLOID.get(), MbScale.ofIngots(4), ModItems.ENDERDICTION_MODULE.get(),
+                ModMath.Time.getSecondsToTicks(10));
+
+        // Amnesia Module: the Control Module Frame in the middle of four Proto Brains (each is 10 Nerve Clusters and 100 mB of Synapse
+        // Catalyst from the Craw), or the Frame plus 4000 mB of Synapse Catalyst (user's number). The four brains hold only 400 mB of the fluid
+        // and 40 Nerve Clusters; tune the 4000 in playtest.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.AMNESIA_MODULE.get())
+                .pattern(" B ")
+                .pattern("BFB")
+                .pattern(" B ")
+                .define('B', ModItems.PROTO_BRAIN.get())
+                .define('F', ModItems.CONTROL_MODULE_FRAME.get())
+                .unlockedBy("has_control_module_frame", has(ModItems.CONTROL_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("amnesia_module_crafting_table"));
+        RecipeBuilders.mutate(recipeOutput, "amnesia_module_mutating", ModItems.CONTROL_MODULE_FRAME.get(),
+                ModFluids.SOURCE_SYNAPSE_CATALYST.get(), 4000, ModItems.AMNESIA_MODULE.get(),
+                ModMath.Time.getSecondsToTicks(10));
+
+        // ---- Gate Modules (Mr. Hunter; placeholder recipes, expected to change once the Flesh Lab is in) ----
+        // The Gate Module Frame: the Module Frame ringed by 8 Obsidian, like a portal frame. Crafting table only (no Molten Obsidian fluid).
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.GATE_MODULE_FRAME.get())
+                .pattern("OOO")
+                .pattern("OFO")
+                .pattern("OOO")
+                .define('O', Items.OBSIDIAN)
+                .define('F', ModItems.MODULE_FRAME.get())
+                .unlockedBy("has_module_frame", has(ModItems.MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("gate_module_frame_crafting_table"));
+
+        // Each Gate is built from its own world's materials, so it is tied to that world and priced as the powerful module it is.
+        // Overworld Gate: four Diamond Blocks (36 diamonds), or the Frame plus 4 blocks' worth of Molten Diamond.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.OVERWORLD_GATE_MODULE.get())
+                .pattern(" D ")
+                .pattern("DFD")
+                .pattern(" D ")
+                .define('D', Items.DIAMOND_BLOCK)
+                .define('F', ModItems.GATE_MODULE_FRAME.get())
+                .unlockedBy("has_gate_module_frame", has(ModItems.GATE_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("overworld_gate_module_crafting_table"));
+        RecipeBuilders.mutate(recipeOutput, "overworld_gate_module_mutating", ModItems.GATE_MODULE_FRAME.get(),
+                ModFluids.SOURCE_MOLTEN_DIAMOND.get(), 4 * MbScale.BLOCK, ModItems.OVERWORLD_GATE_MODULE.get(),
+                ModMath.Time.getSecondsToTicks(10));
+
+        // Nether Gate: four Netherite Ingots, or the Frame plus 4 ingots' worth of Molten Netherite.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.NETHER_GATE_MODULE.get())
+                .pattern(" N ")
+                .pattern("NFN")
+                .pattern(" N ")
+                .define('N', Items.NETHERITE_INGOT)
+                .define('F', ModItems.GATE_MODULE_FRAME.get())
+                .unlockedBy("has_gate_module_frame", has(ModItems.GATE_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("nether_gate_module_crafting_table"));
+        RecipeBuilders.mutate(recipeOutput, "nether_gate_module_mutating", ModItems.GATE_MODULE_FRAME.get(),
+                ModFluids.SOURCE_MOLTEN_NETHERITE.get(), MbScale.ofIngots(4), ModItems.NETHER_GATE_MODULE.get(),
+                ModMath.Time.getSecondsToTicks(10));
+
+        // End Gate: a ring of 8 Popped Chorus Fruit around the Frame. Chorus only grows in the End's outer islands, which ties the
+        // Gate to that world; the ring (not a cross of 4) makes up for chorus being farmable. Crafting table only, no chorus fluid.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.END_GATE_MODULE.get())
+                .pattern("CCC")
+                .pattern("CFC")
+                .pattern("CCC")
+                .define('C', Items.POPPED_CHORUS_FRUIT)
+                .define('F', ModItems.GATE_MODULE_FRAME.get())
+                .unlockedBy("has_gate_module_frame", has(ModItems.GATE_MODULE_FRAME.get()))
+                .save(recipeOutput, RecipeBuilders.getResourceLocation("end_gate_module_crafting_table"));
 
         // Safety Module Frame: the Module Frame cased in 8 Iron Ingots, a full ring, the housing every Safety Module is built
         // on. Two routes, both ending in the same item: the crafting table here, and the Mutator below (a Module Frame plus the
@@ -2165,6 +2368,15 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         RecipeBuilders.buildEffluencing(recipeOutput, "luminous_ichor_effluencing",
                 ModFluids.SOURCE_MOLTEN_GLOWSTONE.get(), 90, ModFluids.SOURCE_PROTEIN_PULP.get(), 90,
                 ModFluids.SOURCE_LUMINOUS_ICHOR.get(), 180, ModMath.Time.getSecondsToTicks(15));
+
+        // Wither Ichor: Wither Colloid diluted 1:2 with Protein Pulp (the Protein is the solvent and the yield, as in the other Ichors).
+        // It feeds the Mutator route to Wither Bait: a skull plus 3000 mB (1000 Colloid + 2000 Protein Pulp) beside the crafting-table route.
+        // Times are placeholders to tune in playtest.
+        RecipeBuilders.buildEffluencing(recipeOutput, "wither_ichor_effluencing",
+                ModFluids.SOURCE_WITHER_COLLOID.get(), 100, ModFluids.SOURCE_PROTEIN_PULP.get(), 200,
+                ModFluids.SOURCE_WITHER_ICHOR.get(), 300, ModMath.Time.getSecondsToTicks(30));
+        RecipeBuilders.mutate(recipeOutput, "wither_bait_mutating", Items.WITHER_SKELETON_SKULL,
+                ModFluids.SOURCE_WITHER_ICHOR.get(), 3000, ModItems.WITHER_BAIT.get(), ModMath.Time.getSecondsToTicks(30));
 
         // Infernal Ichor: Netherrack dissolved in Protein Pulp (solvent = yield). The Nether trip gates it. Time is a placeholder.
         RecipeBuilders.buildMasticating(recipeOutput, "infernal_ichor_masticating",

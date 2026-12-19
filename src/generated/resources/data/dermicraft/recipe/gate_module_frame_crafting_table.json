@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": {
+      "item": "dermicraft:module_frame"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    }
+  },
+  "pattern": [
+    "OOO",
+    "OFO",
+    "OOO"
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:gate_module_frame"
+  }
+}

@@ -66,6 +66,7 @@ public class ModFluidTagProvider extends FluidTagsProvider {
                 .add(ModFluids.SOURCE_DIRTY_AUROUS_PULP.get())
                 .add(ModFluids.SOURCE_LUMINOUS_ICHOR.get())
                 .add(ModFluids.SOURCE_INFERNAL_ICHOR.get())
+                .add(ModFluids.SOURCE_WITHER_ICHOR.get())
         ;
 
         tag(ModTags.Fluids.THIN)

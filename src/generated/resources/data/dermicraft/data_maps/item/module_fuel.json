@@ -1,0 +1,37 @@
+{
+  "values": {
+    "dermicraft:amnesia_module": {
+      "per_event": 0.5
+    },
+    "dermicraft:end_gate_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:enderdiction_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:environmental_ward_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:explosion_ward_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:farmland_trample_ward_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:fire_ward_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:mob_grief_ward_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:nether_gate_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:overworld_gate_module": {
+      "per_event": 0.0
+    },
+    "dermicraft:wither_ward_module": {
+      "per_event": 0.0
+    }
+  }
+}

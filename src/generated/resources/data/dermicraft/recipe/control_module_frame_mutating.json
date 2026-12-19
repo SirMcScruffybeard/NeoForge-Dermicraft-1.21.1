@@ -1,0 +1,13 @@
+{
+  "type": "dermicraft:mutating",
+  "fluid": "dermicraft:source_molten_redstone",
+  "fluid_amount": 720,
+  "ingredient": {
+    "item": "dermicraft:module_frame"
+  },
+  "result": {
+    "count": 1,
+    "id": "dermicraft:control_module_frame"
+  },
+  "ticks": 200
+}

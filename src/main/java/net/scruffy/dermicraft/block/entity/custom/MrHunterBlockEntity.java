@@ -166,9 +166,9 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity implements net.
     // ---- Gates --------------------------------------------------------------------------------------------
 
     private static final Set<ModuleKind> HUNTER_MODULE_KINDS =
-            EnumSet.of(ModuleKind.WORK_SPEED, ModuleKind.GATE, ModuleKind.ENDERDICTION);
+            EnumSet.of(ModuleKind.WORK_SPEED, ModuleKind.GATE, ModuleKind.ENDERDICTION, ModuleKind.WARD, ModuleKind.AMNESIA);
 
-    /** Work Speed Modules, and the Gate and Enderdiction modules. */
+    /** Work Speed Modules, the Gate, Enderdiction and Amnesia modules, and the Ward Modules. */
     @Override
     public Set<ModuleKind> getSupportedModuleKinds() {
         return HUNTER_MODULE_KINDS;
@@ -185,7 +185,7 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity implements net.
     }
 
     /** Whether this Hunter's Enderdiction Module holds a mob of this type standing here: the type is in the affected tag, the
-     * spot is inside the box and the module is installed. Like the Gates, it works without fuel. */
+     * spot is inside the box and the module is installed. Like the Gates, it works without fuel unless the module fuel data map gives it a cost. */
     public boolean enderdicts(EntityType<?> type) {
         return type.is(ModTags.EntityTypes.ENDERDICTION_AFFECTED) && hasEnderdiction();
     }
@@ -203,7 +203,7 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity implements net.
     /**
      * Whether this Hunter's Gates stop a natural spawn of this type in its box (the caller has already found that the spot is
      * inside it, through {@link net.scruffy.dermicraft.module.AreaModuleHosts}): the type has to be outside every installed Gate's
-     * pool and not always allowed. A Hunter with no Gate stops nothing; one without fuel still does, since the Gates are not a
+     * pool and not always allowed. A Hunter with no Gate stops nothing; one without fuel still does while the Gates are free (the default), since they are not a
      * work step.
      */
     public boolean blocksNaturalSpawn(EntityType<?> type) {
@@ -255,7 +255,7 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity implements net.
         return found;
     }
 
-    /** Hostile (the game's {@link Enemy}), alive and hittable, not a player, not a boss, not in the ignore tag. */
+    /** Hostile (the game's {@link Enemy}), alive and hittable, not a player, not in the ignore tag (empty by default, so bosses are targets). */
     private static boolean isTarget(LivingEntity mob) {
         return mob instanceof Enemy
                 && !(mob instanceof Player)
@@ -291,6 +291,12 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity implements net.
                 HunterWeapons.afterHit(weapon, target, hunter, wear);
                 setChanged();
                 updateBlock(); // the slot shows the weapon's wear
+            }
+            // Amnesia Module: a mob that survived the hit forgets who hit it (bosses and the Warden are on the immune tag). Each wipe
+            // pays the module's per-event fuel; a Hunter that cannot pay leaves the mob to retaliate.
+            if (target.isAlive() && hasModule(ModuleKind.AMNESIA) && !target.getType().is(ModTags.EntityTypes.AMNESIA_IMMUNE)
+                    && trySpendModuleFuel(ModuleKind.AMNESIA)) {
+                net.scruffy.dermicraft.module.Amnesia.forget(target, hunter);
             }
         } finally {
             HunterKillEvents.end();
@@ -360,6 +366,8 @@ public class MrHunterBlockEntity extends AbstractFarmBlockEntity implements net.
             // Piglins and hoglins would turn into zombified ones outside the Nether; a baited one is spawned immune.
             if (mob instanceof AbstractPiglin piglin) piglin.setImmuneToZombification(true);
             if (mob instanceof Hoglin hoglin) hoglin.setImmuneToZombification(true);
+            // A Wither made by code skips the build ritual's charge; start it the way the ritual does (invulnerable, then its blast).
+            if (mob instanceof net.minecraft.world.entity.boss.wither.WitherBoss wither) wither.makeInvulnerable();
             mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0f);
             if (!level.noCollision(mob) || !mob.checkSpawnObstruction(level)) {
                 mob.discard();

@@ -70,4 +70,41 @@ public interface IModuleHost {
     default HazardProfile getInstalledHazardProfile(HazardProfile base) {
         return ModuleMath.installedHazardProfile(base, getModules());
     }
+
+    /**
+     * Pays {@code steps} fuel steps for a module acting; false when the host cannot pay. Each host defines what its fuel is (a
+     * farm machine burns from its fuel tank); the default is a host with no fuel, where modules act for free.
+     */
+    default boolean spendModuleFuel(float steps) {
+        return true;
+    }
+
+    /** Pays what this one module costs per event (the module fuel data map); a free module always succeeds. */
+    default boolean trySpendModuleFuel(ItemStack module) {
+        float cost = ModuleFuel.getPerEvent(module);
+        return cost <= 0f || spendModuleFuel(cost);
+    }
+
+    /** Whether an installed Ward Module grants this protection (the host still has to enforce it). */
+    default boolean grantsProtection(WardProtection protection) {
+        for (ItemStack module : getModules(ModuleKind.WARD)) {
+            if (WardProtection.grants(module, protection)) return true;
+        }
+        return false;
+    }
+
+    /** Uses the protection once: the first installed Ward Module granting it that the host can pay for pays its per-event fuel. */
+    default boolean tryUseProtection(WardProtection protection) {
+        for (ItemStack module : getModules(ModuleKind.WARD)) {
+            if (WardProtection.grants(module, protection) && trySpendModuleFuel(module)) return true;
+        }
+        return false;
+    }
+
+    /** Pays once for every installed module of a kind together (the sum of their per-event costs). */
+    default boolean trySpendModuleFuel(ModuleKind kind) {
+        float cost = 0f;
+        for (ItemStack module : getModules(kind)) cost += ModuleFuel.getPerEvent(module);
+        return cost <= 0f || spendModuleFuel(cost);
+    }
 }

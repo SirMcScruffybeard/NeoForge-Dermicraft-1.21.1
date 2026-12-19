@@ -69,3 +69,10 @@ Each mode has its own exclusive bone(s), swapped at mode-cycle: current mode's r
 - Overall physical form/shape (mode is now communicated via bone-swap + deploy/retract animation, so this is more resolved than a separate dial/indicator would need, but the base housing shape itself is still undecided).
 - Cross-controller bone bleed between the four per-mode animation controllers — deferred to implementation, see Model & animation above.
 - Implementation details: mode data component shape, `HandShreddingEvent` mode-check wiring, GUI slot filtering specifics — not yet raised.
+
+## Visual redesign direction (2026-12-05, design only, not built)
+
+A.I.D. stays a hand-slot item mechanically. Mount undecided: **arm-replacing** (covers the arm it is held in, like the Eater and Drinker plan) or **shoulder-mounted**, to be settled once the shared mount spike works (see the Mount types note in `dermicraft-gadget-notes.md`, Shatter entry).
+- **Lean: arm-replacing.** Its actions are close and precise (tumors, ducts), done in first person with constant mode cycling, so the four per-mode bones and their deploy/retract clips need to be visible. A shoulder mount puts them out of sight in first person, unless a tool reaches out from the shoulder to the target, which is the tendril design again.
+- **Existing model and clips stay.** Per-mode bones and deploy/retract clips are already built; the mount only settles the base housing shape (the item above lists it as undecided) and the display transforms. Textures are not painted yet, so they can be painted for the chosen housing.
+- **Keep a distinct silhouette** from the Eater (mouth) and Drinker (siphon): A.I.D. reads as a cluster of four retractable instruments in a forearm housing.

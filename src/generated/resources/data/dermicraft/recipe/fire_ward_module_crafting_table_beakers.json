@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": {
+      "item": "dermicraft:ward_module_frame"
+    },
+    "W": {
+      "type": "neoforge:components",
+      "components": {
+        "dermicraft:contained_fluid_data": {
+          "ingredientFluid": {
+            "amount": 1000,
+            "id": "minecraft:water"
+          }
+        }
+      },
+      "items": "dermicraft:beaker"
+    }
+  },
+  "pattern": [
+    " W ",
+    "WFW",
+    " W "
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:fire_ward_module"
+  }
+}

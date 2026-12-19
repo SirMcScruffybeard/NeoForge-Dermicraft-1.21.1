@@ -27,9 +27,9 @@ public class ModEntityTypeTagProvider extends EntityTypeTagsProvider {
 
         ;
 
-        tag(ModTags.EntityTypes.HUNTER_IGNORES)
-                .addTag(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)
-                .add(EntityType.WARDEN);
+        // Mobs Mr. Hunter never attacks. Empty by default, so bosses (the Wither kill box) and the Warden are fair game; a server
+        // owner or data pack adds entries here (e.g. #c:bosses) to protect them.
+        tag(ModTags.EntityTypes.HUNTER_IGNORES);
 
         // The Gate pools of Mr. Hunter: the hostile mobs each world spawns on its own.
         tag(ModTags.EntityTypes.HUNTER_POOL_OVERWORLD)
@@ -43,8 +43,10 @@ public class ModEntityTypeTagProvider extends EntityTypeTagsProvider {
         tag(ModTags.EntityTypes.HUNTER_POOL_END)
                 .add(EntityType.SHULKER, EntityType.ENDERMITE);
         tag(ModTags.EntityTypes.HUNTER_GATE_ALWAYS_ALLOWED)
-                .add(EntityType.ENDERMAN);
+                .add(EntityType.ENDERMAN, EntityType.WITHER);
         tag(ModTags.EntityTypes.ENDERDICTION_AFFECTED)
                 .add(EntityType.ENDERMAN, EntityType.SHULKER);
+        tag(ModTags.EntityTypes.AMNESIA_IMMUNE)
+                .add(EntityType.ENDER_DRAGON, EntityType.WITHER, EntityType.ELDER_GUARDIAN, EntityType.WARDEN);
     }
 }

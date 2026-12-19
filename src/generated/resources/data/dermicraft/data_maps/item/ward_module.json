@@ -1,0 +1,38 @@
+{
+  "values": {
+    "dermicraft:environmental_ward_module": {
+      "protections": [
+        "explosion",
+        "mob_grief",
+        "farmland_trample",
+        "wither",
+        "fire"
+      ]
+    },
+    "dermicraft:explosion_ward_module": {
+      "protections": [
+        "explosion"
+      ]
+    },
+    "dermicraft:farmland_trample_ward_module": {
+      "protections": [
+        "farmland_trample"
+      ]
+    },
+    "dermicraft:fire_ward_module": {
+      "protections": [
+        "fire"
+      ]
+    },
+    "dermicraft:mob_grief_ward_module": {
+      "protections": [
+        "mob_grief"
+      ]
+    },
+    "dermicraft:wither_ward_module": {
+      "protections": [
+        "wither"
+      ]
+    }
+  }
+}

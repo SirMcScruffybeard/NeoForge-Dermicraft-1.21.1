@@ -161,6 +161,13 @@ public class ModTags {
         // Mr. Hunter's Enderdiction Module: kind only, the effect is uniform.
         public static final TagKey<Item> MODULE_ENDERDICTION = createTag("module/enderdiction");
 
+        // The Ward Modules (Explosion, Mob Grief, Farmland Trample, Wither, Fire and the Environmental Ward); which protections each
+        // grants comes from the ward_module data map.
+        public static final TagKey<Item> MODULE_WARD = createTag("module/ward");
+
+        // Mr. Hunter's Amnesia Module: kind only, the effect is uniform (see Amnesia); the mobs it skips are the amnesia_immune entity tag.
+        public static final TagKey<Item> MODULE_AMNESIA = createTag("module/amnesia");
+
         private static TagKey<Item> createTag(String name) {
             return ItemTags.create(ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, name));
         }
@@ -188,6 +195,9 @@ public class ModTags {
          * NeoForge's ender-teleport event, as endermen and shulkers do) and cannot pick up or place blocks (any mob that asks the
          * mob-griefing event first). A data pack can add a modded teleporter. */
         public static final TagKey<EntityType<?>> ENDERDICTION_AFFECTED = createTag("enderdiction_affected");
+
+        /** Mobs an Amnesia Module cannot make forget a hit: the bosses and the Warden. They keep their target and retaliate normally. */
+        public static final TagKey<EntityType<?>> AMNESIA_IMMUNE = createTag("amnesia_immune");
 
         private static TagKey<EntityType<?>> createTag(String name) {
             return TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, name));

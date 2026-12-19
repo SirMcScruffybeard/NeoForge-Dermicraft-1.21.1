@@ -24,7 +24,11 @@ public enum ModuleKind {
     BEAM(ModTags.Items.MODULE_BEAM),
     FLUID_BYPASS(ModTags.Items.MODULE_FLUID_BYPASS),
     GATE(ModTags.Items.MODULE_GATE),
-    ENDERDICTION(ModTags.Items.MODULE_ENDERDICTION);
+    ENDERDICTION(ModTags.Items.MODULE_ENDERDICTION),
+    /** The Ward Modules: protections against mobs, fire and the world, each item granting some (see {@link WardProtection}). */
+    WARD(ModTags.Items.MODULE_WARD),
+    /** Mr. Hunter's Amnesia Module: a mob it hits forgets it (see {@link Amnesia}). */
+    AMNESIA(ModTags.Items.MODULE_AMNESIA);
 
     private final TagKey<Item> tag;
 

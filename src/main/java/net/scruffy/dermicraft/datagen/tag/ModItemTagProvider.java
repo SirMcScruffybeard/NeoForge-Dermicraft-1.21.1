@@ -116,12 +116,27 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.CAPACITY_MODULE.get())
                 .add(ModItems.SMELTING_MODULE.get())
                 .add(ModItems.GATE_MODULE_FRAME.get())
+                .add(ModItems.WARD_MODULE_FRAME.get())
+                .add(ModItems.CONTROL_MODULE_FRAME.get())
                 .addTag(ModTags.Items.MODULE_GATE)
                 .addTag(ModTags.Items.MODULE_ENDERDICTION)
+                .addTag(ModTags.Items.MODULE_WARD)
+                .addTag(ModTags.Items.MODULE_AMNESIA)
         ;
 
         tag(ModTags.Items.MODULE_ENDERDICTION)
                 .add(ModItems.ENDERDICTION_MODULE.get());
+
+        tag(ModTags.Items.MODULE_AMNESIA)
+                .add(ModItems.AMNESIA_MODULE.get());
+
+        tag(ModTags.Items.MODULE_WARD)
+                .add(ModItems.EXPLOSION_WARD_MODULE.get())
+                .add(ModItems.MOB_GRIEF_WARD_MODULE.get())
+                .add(ModItems.FARMLAND_TRAMPLE_WARD_MODULE.get())
+                .add(ModItems.WITHER_WARD_MODULE.get())
+                .add(ModItems.FIRE_WARD_MODULE.get())
+                .add(ModItems.ENVIRONMENTAL_WARD_MODULE.get());
 
         tag(ModTags.Items.MODULE_GATE)
                 .add(ModItems.OVERWORLD_GATE_MODULE.get())

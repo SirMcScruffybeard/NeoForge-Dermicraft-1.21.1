@@ -18,6 +18,9 @@ import net.scruffy.dermicraft.property.BiofuelProperties;
 import net.scruffy.dermicraft.property.ChainProperties;
 import net.scruffy.dermicraft.property.EdibleFluidProperties;
 import net.scruffy.dermicraft.property.HunterBaitProperties;
+import net.scruffy.dermicraft.property.ModuleFuelProperties;
+import net.scruffy.dermicraft.property.WardModuleProperties;
+import net.scruffy.dermicraft.module.WardProtection;
 import net.scruffy.dermicraft.property.ShatterHeadProperties;
 import net.scruffy.dermicraft.property.CapacityModuleProperties;
 import net.scruffy.dermicraft.property.KeepOnDeathModuleProperties;
@@ -60,6 +63,7 @@ public class ModDataMapProvider extends DataMapProvider {
                 .add(getResourceLocation(ModFluids.SOURCE_ENDER_COLLOID), FluidHazardData.metaphysical(150), false)
                 .add(getResourceLocation(ModFluids.SOURCE_LUMINOUS_ICHOR), FluidHazardData.radiation(25), false)
                 .add(getResourceLocation(ModFluids.SOURCE_INFERNAL_ICHOR), FluidHazardData.metaphysical(50), false)
+                .add(getResourceLocation(ModFluids.SOURCE_WITHER_ICHOR), FluidHazardData.metaphysical(120), false)
                 ;
 
         this.builder(ModDataMaps.EDIBLE_FLUID)
@@ -260,6 +264,33 @@ public class ModDataMapProvider extends DataMapProvider {
             hazardModules.add(getResourceLocation(ModItems.HAZARD_EVOLUTION_MODULES.get(variant)), variant.getData(), false);
         }
 
+        // Module fuel: what each module costs its host in fuel steps each time it acts. A module with no entry is free; the
+        // Gate and Enderdiction Modules are listed at 0 so the number is there to tune. (Ward and Amnesia entries come with them.)
+        this.builder(ModDataMaps.MODULE_FUEL)
+                .add(getResourceLocation(ModItems.OVERWORLD_GATE_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.NETHER_GATE_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.END_GATE_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.ENDERDICTION_MODULE), ModuleFuelProperties.FREE, false)
+                // Amnesia pays per mob it makes forget a hit.
+                .add(getResourceLocation(ModItems.AMNESIA_MODULE), new ModuleFuelProperties(0.5f), false)
+                // Ward Modules start free too: Mob Grief in particular is asked on every mob's grief check, so any cost there would
+                // drain fuel on checks, not on real prevention. Tune the others in this map.
+                .add(getResourceLocation(ModItems.EXPLOSION_WARD_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.MOB_GRIEF_WARD_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.FARMLAND_TRAMPLE_WARD_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.WITHER_WARD_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.FIRE_WARD_MODULE), ModuleFuelProperties.FREE, false)
+                .add(getResourceLocation(ModItems.ENVIRONMENTAL_WARD_MODULE), ModuleFuelProperties.FREE, false);
+
+        // Ward Modules: which protections each item grants (see WardProtection). The Environmental Ward lists them all.
+        this.builder(ModDataMaps.WARD_MODULE)
+                .add(getResourceLocation(ModItems.EXPLOSION_WARD_MODULE), WardModuleProperties.of(WardProtection.EXPLOSION), false)
+                .add(getResourceLocation(ModItems.MOB_GRIEF_WARD_MODULE), WardModuleProperties.of(WardProtection.MOB_GRIEF), false)
+                .add(getResourceLocation(ModItems.FARMLAND_TRAMPLE_WARD_MODULE), WardModuleProperties.of(WardProtection.FARMLAND_TRAMPLE), false)
+                .add(getResourceLocation(ModItems.WITHER_WARD_MODULE), WardModuleProperties.of(WardProtection.WITHER), false)
+                .add(getResourceLocation(ModItems.FIRE_WARD_MODULE), WardModuleProperties.of(WardProtection.FIRE), false)
+                .add(getResourceLocation(ModItems.ENVIRONMENTAL_WARD_MODULE), WardModuleProperties.of(WardProtection.values()), false);
+
         // Scoped to mobs with a real vanilla head/skull item already -- see the design notes.
         // Player excluded deliberately: a real player head needs profile NBT, not just an Item
         // reference, so it doesn't fit this data map's shape -- a separate mechanism if ever wanted.
@@ -283,7 +314,7 @@ public class ModDataMapProvider extends DataMapProvider {
                 ;
 
         // Mr. Hunter's baits, one item per mob (the map is keyed by item). Mostly the mob's own drop; the Nether and End baits
-        // need that world's Gate outside it. Blaze rod (blaze) and ghast tear (ghast) wait for the Stealth module, since a hit
+        // need that world's Gate outside it. Blaze rod (blaze) and ghast tear (ghast) came with the Amnesia module, since a hit
         // blaze or ghast would otherwise hit back. No bait for the endermite or the variants without an item of their own.
         this.builder(ModDataMaps.HUNTER_BAIT)
                 .add(getResourceLocation(Items.GUNPOWDER), new HunterBaitProperties(EntityType.CREEPER, 2, 1, 1f), false)
@@ -294,13 +325,16 @@ public class ModDataMapProvider extends DataMapProvider {
                 .add(getResourceLocation(Items.GOLDEN_SWORD), HunterBaitProperties.of(EntityType.PIGLIN_BRUTE), false)
                 .add(getResourceLocation(Items.CRIMSON_FUNGUS), HunterBaitProperties.of(EntityType.HOGLIN), false)
                 .add(getResourceLocation(Items.MAGMA_CREAM), HunterBaitProperties.of(EntityType.MAGMA_CUBE), false)
-                .add(getResourceLocation(Items.WITHER_SKELETON_SKULL), HunterBaitProperties.of(EntityType.WITHER_SKELETON), false)
+                .add(getResourceLocation(Items.WITHER_SKELETON_SKULL), new HunterBaitProperties(EntityType.WITHER_SKELETON, 2, 1, 1f), false)
                 .add(getResourceLocation(Items.SHULKER_SHELL), HunterBaitProperties.of(EntityType.SHULKER), false)
                 .add(getResourceLocation(Items.ENDER_PEARL), HunterBaitProperties.of(EntityType.ENDERMAN), false)
                 .add(getResourceLocation(Items.ROTTEN_FLESH), HunterBaitProperties.of(EntityType.ZOMBIE), false)
                 .add(getResourceLocation(Items.BONE), HunterBaitProperties.of(EntityType.SKELETON), false)
                 .add(getResourceLocation(Items.SPIDER_EYE), HunterBaitProperties.of(EntityType.SPIDER), false)
                 .add(getResourceLocation(Items.SLIME_BALL), HunterBaitProperties.of(EntityType.SLIME), false)
+                .add(getResourceLocation(ModItems.WITHER_BAIT), new HunterBaitProperties(EntityType.WITHER, 1, 1, 25f), false)
+                .add(getResourceLocation(Items.BLAZE_ROD), new HunterBaitProperties(EntityType.BLAZE, 2, 1, 1f), false)
+                .add(getResourceLocation(Items.GHAST_TEAR), new HunterBaitProperties(EntityType.GHAST, 2, 1, 1f), false)
                 ;
 
         this.builder(ModDataMaps.KEEP_ON_DEATH_MODULE_PROPERTIES)

@@ -119,6 +119,26 @@ public class ModDataMaps {
                     .synced(net.scruffy.dermicraft.property.HunterBaitProperties.CODEC, false)
                     .build();
 
+    /** What a module costs its host in fuel each time it acts -- see {@link net.scruffy.dermicraft.property.ModuleFuelProperties}. Server-side only. */
+    public static final DataMapType<Item, net.scruffy.dermicraft.property.ModuleFuelProperties> MODULE_FUEL =
+            DataMapType.builder(
+                            ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "module_fuel"),
+                            Registries.ITEM,
+                            net.scruffy.dermicraft.property.ModuleFuelProperties.CODEC
+                    )
+                    .build();
+
+    /** Which protections a Ward Module grants -- see {@link net.scruffy.dermicraft.property.WardModuleProperties}. Kind lives on {@code ModTags.Items.MODULE_WARD}. */
+    public static final DataMapType<Item, net.scruffy.dermicraft.property.WardModuleProperties> WARD_MODULE =
+            DataMapType.builder(
+                            ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "ward_module"),
+                            Registries.ITEM,
+                            net.scruffy.dermicraft.property.WardModuleProperties.CODEC
+                    )
+                    // Synced: the module's tooltip lists the protections it grants, and it is built on the client.
+                    .synced(net.scruffy.dermicraft.property.WardModuleProperties.CODEC, false)
+                    .build();
+
     @SubscribeEvent
     public static void register(RegisterDataMapTypesEvent event) {
         event.register(BIOFUELS);
@@ -132,5 +152,7 @@ public class ModDataMaps {
         event.register(KEEP_ON_DEATH_MODULE_PROPERTIES);
         event.register(CAPACITY_MODULE_PROPERTIES);
         event.register(HUNTER_BAIT);
+        event.register(MODULE_FUEL);
+        event.register(WARD_MODULE);
     }
 }

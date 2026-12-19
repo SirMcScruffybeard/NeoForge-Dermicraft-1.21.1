@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "dermicraft:proto_brain"
+    },
+    "F": {
+      "item": "dermicraft:control_module_frame"
+    }
+  },
+  "pattern": [
+    " B ",
+    "BFB",
+    " B "
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:amnesia_module"
+  }
+}

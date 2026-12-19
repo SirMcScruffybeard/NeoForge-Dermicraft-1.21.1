@@ -1,0 +1,13 @@
+{
+  "type": "dermicraft:mutating",
+  "fluid": "dermicraft:source_synapse_catalyst",
+  "fluid_amount": 4000,
+  "ingredient": {
+    "item": "dermicraft:control_module_frame"
+  },
+  "result": {
+    "count": 1,
+    "id": "dermicraft:amnesia_module"
+  },
+  "ticks": 200
+}

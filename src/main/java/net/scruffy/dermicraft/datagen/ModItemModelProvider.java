@@ -40,6 +40,8 @@ public class ModItemModelProvider extends ItemModelProvider {
         ////////////////////Basic Tools\\\\\\\\\\\\\\\\\\\\
         handheldItem(ModItems.EYE.get());
         basicItem(ModItems.NERVE_CLUSTER.get());
+        // Wither Bait: item/wither_bait.png is the user's to paint.
+        basicItem(ModItems.WITHER_BAIT.get());
         basicItem(ModItems.DENSE_MUSCLE.get());
         basicItem(ModItems.BLOOD_NUGGET.get());
         basicItem(ModItems.PROTO_BRAIN.get());
@@ -50,7 +52,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         // Module Frame lives under item/module/ alongside the rest of the Module family's textures
         // (see Gadget Modules direction, dermicraft-gadget-notes.md), not item/ directly --
         // basicItem()'s default texture-path-matches-item-id assumption doesn't reach it.
-        singleTextureItem(ModItems.MODULE_FRAME.get(), "item/module/module_frame");
+        singleTextureItem(ModItems.MODULE_FRAME.get(), "item/module/general_module_frame");
 
         // Gadget Modules: hand-painted family background (target/fluid/hazard, per which slot-family
         // the module belongs to) as layer0, a small centered icon as layer1 -- no rendering needed,
@@ -90,14 +92,35 @@ public class ModItemModelProvider extends ItemModelProvider {
         // Gate Modules: the blank Gate Module Frame is one layer; each world's Gate Module is its full-square world texture
         // with the clear-centered gate frame laid over it.
         singleTextureItem(ModItems.GATE_MODULE_FRAME.get(), "item/module/gate_module_frame");
+        // The Ward Module Frame: one layer, no icon, on the ward frame texture.
+        singleTextureItem(ModItems.WARD_MODULE_FRAME.get(), "item/module/ward_module_frame");
+        // The Control Module Frame: one layer, no icon, on the control frame texture.
+        singleTextureItem(ModItems.CONTROL_MODULE_FRAME.get(), "item/module/control_module_frame");
         gateModuleItem(ModItems.OVERWORLD_GATE_MODULE.get(), "item/module/overworld_gate");
         gateModuleItem(ModItems.NETHER_GATE_MODULE.get(), "item/module/nether_gate");
         gateModuleItem(ModItems.END_GATE_MODULE.get(), "item/module/end_gate");
 
-        // Enderdiction Module: the plain module frame, a teleport icon, and a red "no" over it.
-        moduleItem(ModItems.ENDERDICTION_MODULE.get(), "item/module/module_frame",
+        // Enderdiction Module: the Control frame, a teleport icon, and a red "no" over it.
+        moduleItem(ModItems.ENDERDICTION_MODULE.get(), "item/module/control_module_frame",
                 ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/teleport"),
                 ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/no_red"));
+
+        // Amnesia Module on the Control frame; the Ward family (five protections and the combined Environmental Ward)
+        // on the Ward frame. Basic single-icon items; the icon file names are the user's.
+        moduleItem(ModItems.AMNESIA_MODULE.get(), "item/module/control_module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/amnesia"));
+        moduleItem(ModItems.EXPLOSION_WARD_MODULE.get(), "item/module/ward_module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/explosion"));
+        moduleItem(ModItems.MOB_GRIEF_WARD_MODULE.get(), "item/module/ward_module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/mob_grief"));
+        moduleItem(ModItems.FARMLAND_TRAMPLE_WARD_MODULE.get(), "item/module/ward_module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/farmland_trample"));
+        moduleItem(ModItems.WITHER_WARD_MODULE.get(), "item/module/ward_module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/wither"));
+        moduleItem(ModItems.FIRE_WARD_MODULE.get(), "item/module/ward_module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/fire"));
+        moduleItem(ModItems.ENVIRONMENTAL_WARD_MODULE.get(), "item/module/ward_module_frame",
+                ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/environmental_ward"));
 
         // The hazard modules: one item per variant, the variant's icon over its family's frame. Safety Modules use
         // the hazard frame, hazard Evolution Modules the Evolution frame.
@@ -108,31 +131,31 @@ public class ModItemModelProvider extends ItemModelProvider {
             moduleItem(ModItems.getHazardEvolutionModule(variant), "item/module/evolution_module_frame", icon);
         }
 
-        // Work Speed Module -- plain module_frame background (not its own family frame), per
-        // explicit instruction, with the user's own hand-painted speed icon on top.
-        moduleItem(ModItems.WORK_SPEED_MODULE.get(), "item/module/module_frame",
+        // Work Speed Module -- Machine family frame, with
+        // the user's own hand-painted speed icon on top.
+        moduleItem(ModItems.WORK_SPEED_MODULE.get(), "item/module/machine_module_frame",
                 ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "item/module/icons/speed_1_icon"));
 
-        // Keep-on-Death family -- plain module_frame background, vanilla icons reused directly
+        // Keep-on-Death family -- Equipment family frame, vanilla icons reused directly
         // (same "borrow an existing item's own texture when it already fits" convention Aggregate
         // Module's Iron Shovel icon uses) rather than new painted assets. Totem of Undying reads as
         // "one-time save" for the consumed Salvage tier; Chain reads as "tethered/anchored" for the
         // permanent Anchor tier.
-        moduleItem(ModItems.SALVAGE_MODULE.get(), "item/module/module_frame",
+        moduleItem(ModItems.SALVAGE_MODULE.get(), "item/module/equipment_module_frame",
                 ResourceLocation.withDefaultNamespace("item/totem_of_undying"));
-        moduleItem(ModItems.ANCHOR_MODULE.get(), "item/module/module_frame",
+        moduleItem(ModItems.ANCHOR_MODULE.get(), "item/module/equipment_module_frame",
                 ResourceLocation.withDefaultNamespace("item/chain"));
 
-        // Capacity Module -- plain module_frame background, vanilla empty bucket icon (per explicit
+        // Capacity Module -- General (shared) frame, vanilla empty bucket icon (per explicit
         // instruction) standing in for "holds more."
-        moduleItem(ModItems.CAPACITY_MODULE.get(), "item/module/module_frame",
+        moduleItem(ModItems.CAPACITY_MODULE.get(), "item/module/general_module_frame",
                 ResourceLocation.withDefaultNamespace("item/bucket"));
 
-        // Smelting Module -- plain module_frame background (no dedicated family). Furnace has no
+        // Smelting Module -- Equipment family frame. Furnace has no
         // flat item/ texture of its own (its item model is the full 3D block, not a 2D icon like
         // bucket/totem/chain), so this borrows Blaze Powder's real flat texture instead -- same
         // fire/heat identity as the Blaze Colloid ingredient in its own recipe.
-        moduleItem(ModItems.SMELTING_MODULE.get(), "item/module/module_frame",
+        moduleItem(ModItems.SMELTING_MODULE.get(), "item/module/equipment_module_frame",
                 ResourceLocation.withDefaultNamespace("item/blaze_powder"));
 
         // Non-standard texture folder (item/sunder_chains/, not item/) -- basicItem()'s default
@@ -212,6 +235,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         chunkyBucketItem(ModFluids.DIRTY_AUROUS_PULP_BUCKET.get());
         chunkyBucketItem(ModFluids.LUMINOUS_ICHOR_BUCKET.get());
         chunkyBucketItem(ModFluids.INFERNAL_ICHOR_BUCKET.get());
+        chunkyBucketItem(ModFluids.WITHER_ICHOR_BUCKET.get());
         thinBucketItem(ModFluids.FLUX_BUCKET.get());
     }
 

@@ -745,6 +745,26 @@ public class ModFluids {
             .block(ModFluids.LUMINOUS_ICHOR_BLOCK)
             .bucket(ModFluids.LUMINOUS_ICHOR_BUCKET);
 
+    //////////////Wither Ichor\\\\\\\\\\\\\\\
+    public static final Supplier<FlowingFluid> SOURCE_WITHER_ICHOR = FLUIDS.register("source_wither_ichor",
+            () -> new BaseFlowingFluid.Source(ModFluids.WITHER_ICHOR_PROPERTIES));
+
+    public static final Supplier<FlowingFluid> FLOWING_WITHER_ICHOR = FLUIDS.register("flowing_wither_ichor",
+            () -> new BaseFlowingFluid.Flowing(ModFluids.WITHER_ICHOR_PROPERTIES));
+
+    public static final DeferredBlock<LiquidBlock> WITHER_ICHOR_BLOCK = ModBlocks.BLOCKS.register("wither_ichor_block",
+            () -> new ModLiquidBlock(ModFluids.SOURCE_WITHER_ICHOR.get(), BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)
+                    .lightLevel(state -> 4)
+                    .noLootTable()));
+
+    public static final DeferredItem<Item> WITHER_ICHOR_BUCKET = getBucket("wither_ichor_bucket", ModFluids.SOURCE_WITHER_ICHOR);
+
+    public static final BaseFlowingFluid.Properties WITHER_ICHOR_PROPERTIES = new BaseFlowingFluid.Properties(
+            ModFluidTypes.WITHER_ICHOR_FLUID_TYPE, SOURCE_WITHER_ICHOR, FLOWING_WITHER_ICHOR)
+            .slopeFindDistance(2).levelDecreasePerBlock(1)
+            .block(ModFluids.WITHER_ICHOR_BLOCK)
+            .bucket(ModFluids.WITHER_ICHOR_BUCKET);
+
     //////////////////////////////Infernal Ichor\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
     public static final Supplier<FlowingFluid> SOURCE_INFERNAL_ICHOR = FLUIDS.register("source_infernal_ichor",
             () -> new BaseFlowingFluid.Source(ModFluids.INFERNAL_ICHOR_PROPERTIES));

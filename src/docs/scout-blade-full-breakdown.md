@@ -34,6 +34,10 @@ Recon's Tier 1+ suit-integrated signature weapon. This doc supersedes/expands th
 
 ---
 
+## Glide and boost speed (2026-12-05)
+
+Speed from the Glide Module and the Glide boost (sprint key held while gliding, costs fuel the whole time) counts toward the peak-speed multiplier, like any other mobility source. The multiplier stays intentionally uncapped; balance is applied at the source instead: the boost speed ceiling by tier and fuel grade, the boost's continuous fuel cost, and a short peak window. Boost speeds and multipliers get server config sections. See the flight entries in `dermicraft-suit-notes.md`.
+
 ## Open / Undecided
 
 - **Block/terrain interaction:** unlike One Punch, no rule has been established for what happens if the Scout Blade connects with a block instead of a mob (e.g. does it do nothing to blocks, deal normal weapon damage, or something else). Worth deciding whenever it comes up, though it may simply not need one if the Scout Blade's role is understood as combat-only.

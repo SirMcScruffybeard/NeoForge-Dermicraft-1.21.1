@@ -8,6 +8,24 @@ Assault's Tier 1+ suit-integrated signature weapon. This doc supersedes/expands 
 
 ---
 
+## Rework (2026-12-14): hold to charge, with a ranged shockwave
+
+This section supersedes the Control Scheme and Release sections below wherever they differ. The H.E.A.T. Gun is retired and folded in here; the ranged attack is innate to Assault, not a module. Exo gets no special punch for now.
+
+- **Input:** left-click with an empty main hand. A hold shorter than a **configurable delay (default about 5 ticks)** is a normal unarmed punch and spends nothing. A longer hold starts a **charge**.
+- **Charge:** drains H.E.A.T. at a **fixed rate** (default about the full capacity over 2 seconds; configurable). Releasing fires what was drained. **Whatever is left stays banked.** The damage multiplier and the range both come from the amount spent, not the amount banked. Draining the bank lowers the damage soak while charging, so a long charge is exposed.
+- **Cancel:** swapping the held item cancels the charge and **refunds the drained amount, up to a full tank**.
+- **Hand-mining:** after the delay, the charge **overrides vanilla hand-mining** and resets the crack progress. A short hold still mines normally.
+- **The shot:** if a mob is in reach it connects as before. Otherwise the force **carries forward as a shockwave**. It **hits every mob in a narrow line**, with damage **tapering with range only, never with the number of targets hit**. Range scales with the charge. The wave takes a few ticks to travel (ripples outward), so distant mobs can dodge.
+- **Terrain:** the existing H.E.A.T.-scaled, staggered block ripple fires where the wave first meets a solid block.
+- **Falling:** a click while falling past the minimum fall distance only arms the Hulk Landing. It does not fire One Punch and does not spend the bank.
+- **Configurable:** the tap delay, drain rate, range scaling and taper go to server config or a data map.
+- **Open:** maximum range, taper shape, line width, minimum charge.
+
+Everything below that says any empty-hand punch spends the whole bank, or that there is no hold input, is the earlier design.
+
+---
+
 ## Control Scheme
 
 - **Trigger input:** the player's normal attack input (left-click), while the **main hand is empty**.

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": {
+      "item": "dermicraft:ward_module_frame"
+    },
+    "I": {
+      "item": "dermicraft:wither_ichor_bucket"
+    }
+  },
+  "pattern": [
+    " I ",
+    "IFI",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "dermicraft:wither_ward_module"
+  }
+}

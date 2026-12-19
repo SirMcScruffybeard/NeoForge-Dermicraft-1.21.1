@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "dermicraft:item/module/module_frame",
+    "layer0": "dermicraft:item/module/control_module_frame",
     "layer1": "dermicraft:item/module/icons/teleport",
     "layer2": "dermicraft:item/module/icons/no_red"
   }

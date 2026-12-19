@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "dermicraft:item/module/module_frame"
+    "layer0": "dermicraft:item/module/general_module_frame"
   }
 }
