@@ -1,0 +1,57 @@
+{
+  "values": {
+    "minecraft:cow": {
+      "harvests": [
+        {
+          "item": {
+            "item": "minecraft:bucket"
+          },
+          "result": {
+            "count": 1,
+            "id": "minecraft:milk_bucket"
+          }
+        }
+      ]
+    },
+    "minecraft:goat": {
+      "harvests": [
+        {
+          "item": {
+            "item": "minecraft:bucket"
+          },
+          "result": {
+            "count": 1,
+            "id": "minecraft:milk_bucket"
+          }
+        }
+      ]
+    },
+    "minecraft:mooshroom": {
+      "harvests": [
+        {
+          "item": {
+            "item": "minecraft:bucket"
+          },
+          "result": {
+            "count": 1,
+            "id": "minecraft:milk_bucket"
+          }
+        },
+        {
+          "item": {
+            "item": "minecraft:bowl"
+          },
+          "result": {
+            "count": 1,
+            "id": "minecraft:mushroom_stew"
+          }
+        }
+      ]
+    },
+    "minecraft:sheep": {
+      "harvests": [
+        {}
+      ]
+    }
+  }
+}

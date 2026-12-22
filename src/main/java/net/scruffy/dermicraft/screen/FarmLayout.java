@@ -11,11 +11,15 @@ public final class FarmLayout {
 
     public static final int SLOT_SIZE = 18;
 
-    // ---- Home tab ----
-    /** The auto-dispense button: the top band between the "Field: W x L" readout (which ends about x 74 at its widest) and the
-     * input row (which starts at x 97). */
-    public static final int AUTO_DISPENSE_X = 77;
-    public static final int AUTO_DISPENSE_Y = 7;
+    // ---- Options tab ----
+    /** Each option row: its button, then its label. */
+    public static final int OPTION_X = 7;
+    public static final int OPTION_LABEL_X = 30;
+
+    /** The top of option row {@code row}. */
+    public static int getOptionY(int row) {
+        return 8 + row * 22;
+    }
 
     /** The "Field: W x L x H" readout, at the top of the Field tab. */
     public static final int READOUT_X = 7;

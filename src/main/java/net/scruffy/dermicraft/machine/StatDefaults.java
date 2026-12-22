@@ -38,6 +38,7 @@ final class StatDefaults {
     static final double HUNTER_FUEL_STEPS_PER_HIT = 1;            // fuel steps each Mr. Hunter hit costs
     static final double[] HUNTER_POPULATION_CAP = {4, 8, 12, 16}; // most hostile mobs Mr. Hunter's bait will let stand in its field, per tier
     static final double HUNTER_WEAPON_WEAR_PER_HIT = 1;           // durability a Hunter hit takes from its weapon
+    static final double SHEPHERD_HARVEST_COOLDOWN_SECONDS = 300;  // per animal, per product: milk and stew (wool regrows on its own)
     // How several modules of one kind combine (see ModuleKind#getStacking): Work Speed halves each next module, capacity just adds.
     static final net.scruffy.dermicraft.module.StackingRule WORK_SPEED_STACKING = new net.scruffy.dermicraft.module.StackingRule(net.scruffy.dermicraft.module.StackingMode.DIMINISHING, 0.5);
     static final net.scruffy.dermicraft.module.StackingRule CAPACITY_STACKING = new net.scruffy.dermicraft.module.StackingRule(net.scruffy.dermicraft.module.StackingMode.ADD, 1.0);
@@ -79,7 +80,7 @@ final class StatDefaults {
             SIMPLE_MACHINE_MAX_HEALTH, SIMPLE_MACHINE_TANK_CAPACITY_MB, SIMPLE_MACHINE_PASSIVE_YIELD,
             SKIN_TANK_CAPACITY_MB, CRAW_STACKS, FIELD_SIZE, FIELD_DISTANCE, FIELD_HEIGHT, INPUT_SLOTS, LOGS_PER_FUEL_STEP,
             HUNTER_DAMAGE, HUNTER_HITS_PER_CYCLE, HUNTER_FUEL_STEPS_PER_HIT,
-            HUNTER_POPULATION_CAP, HUNTER_WEAPON_WEAR_PER_HIT,
+            HUNTER_POPULATION_CAP, HUNTER_WEAPON_WEAR_PER_HIT, SHEPHERD_HARVEST_COOLDOWN_SECONDS,
             WORK_SPEED_STACKING, CAPACITY_STACKING,
             OVERGROWTH_PERCENT, OVERGROWTH_MAX_LEVEL,
             HUNGER_DAMAGE_PER_CYCLE, UNFUELED_SPEED,

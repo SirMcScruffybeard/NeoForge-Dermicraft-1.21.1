@@ -139,8 +139,20 @@ public class ModDataMaps {
                     .synced(net.scruffy.dermicraft.property.WardModuleProperties.CODEC, false)
                     .build();
 
+    /** What Mr. Shepherd can harvest from a mob without killing it -- see {@link net.scruffy.dermicraft.property.ShepherdHarvestProperties}. */
+    public static final DataMapType<EntityType<?>, net.scruffy.dermicraft.property.ShepherdHarvestProperties> SHEPHERD_HARVEST =
+            DataMapType.builder(
+                            ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "shepherd_harvest"),
+                            Registries.ENTITY_TYPE,
+                            net.scruffy.dermicraft.property.ShepherdHarvestProperties.CODEC
+                    )
+                    // Synced: the Harvest option's tooltip lists what this gives, and it is built on the client.
+                    .synced(net.scruffy.dermicraft.property.ShepherdHarvestProperties.CODEC, false)
+                    .build();
+
     @SubscribeEvent
     public static void register(RegisterDataMapTypesEvent event) {
+        event.register(SHEPHERD_HARVEST);
         event.register(BIOFUELS);
         event.register(EDIBLE_FLUID);
         event.register(FLUID_HAZARD);

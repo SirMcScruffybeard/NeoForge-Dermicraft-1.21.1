@@ -14,7 +14,11 @@ import net.scruffy.dermicraft.renderer.gui.FluidTankRenderer;
 import net.scruffy.dermicraft.util.MouseUtil;
 import org.jetbrains.annotations.NotNull;
 
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import java.util.ArrayList;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +76,10 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
             ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, BUTTONS_DIR + "output_button.png");
     private static final ResourceLocation AUTO_DISPENSE_OFF_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, BUTTONS_DIR + "no_use_button.png");
+    private static final ResourceLocation BLANK_BUTTON_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, BUTTONS_DIR + "blank_button.png");
+    private static final ResourceLocation OFF_OVERLAY_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, BUTTONS_DIR + "no_use_red_overlay.png");
     private static final int PRESS_FLASH_TICKS = 4; // how long the _pressed art stays up
 
     // Click for precision, hold to accelerate. The delay before the value starts running is what preserves precision --
@@ -95,6 +103,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
 
     private List<FarmTab> farmTabs = List.of();
     private List<Tab> tabs = List.of(); // the same tabs as the small-tab bar draws them: each one's initial
+    private List<FarmOption> options = List.of();
     protected FluidTankRenderer fuelRenderer;
 
     protected AbstractFarmScreen(M menu, Inventory playerInventory, Component title) {
@@ -181,6 +190,80 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
                 FluidTankRenderer.Orientation.HORIZONTAL);
     }
 
+    // ---- The Options tab -----------------------------------------------------------------------------------
+    // Always the last tab. One row per on/off setting: its button, then a label. A machine adds rows in createExtraOptions.
+
+    /** Draws an option's button at a screen position. */
+    @FunctionalInterface
+    protected interface ButtonArt {
+        void draw(GuiGraphics guiGraphics, int x, int y);
+    }
+
+    protected record FarmOption(Supplier<Component> label, ButtonArt art, Runnable click, Supplier<List<Component>> tooltip,
+                                Supplier<Optional<TooltipComponent>> table) {
+        // Public so a machine's screen, in its own package, can build a row.
+        public FarmOption(Supplier<Component> label, ButtonArt art, Runnable click, Supplier<List<Component>> tooltip) {
+            this(label, art, click, tooltip, Optional::empty);
+        }
+
+        public FarmOption {}
+
+        /** This row with a table under the first tooltip line, whenever the supplier gives one. */
+        public FarmOption withTable(Supplier<Optional<TooltipComponent>> table) {
+            return new FarmOption(label, art, click, tooltip, table);
+        }
+    }
+
+    /** The machine's own option rows, listed under auto-dispense. */
+    protected List<FarmOption> createExtraOptions() {
+        return List.of();
+    }
+
+    /** An on/off option: the icon on a blank button, crossed out in red while off, sending the menu button id on click. */
+    protected FarmOption toggleOption(String labelKey, ItemStack icon, BooleanSupplier on, int buttonId,
+                                      Supplier<List<Component>> tooltip) {
+        return new FarmOption(() -> Component.translatable(labelKey),
+                (guiGraphics, x, y) -> renderItemButton(guiGraphics, x, y, icon, on.getAsBoolean()),
+                () -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, buttonId),
+                tooltip);
+    }
+
+    protected void renderItemButton(GuiGraphics guiGraphics, int x, int y, ItemStack icon, boolean on) {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        guiGraphics.blit(BLANK_BUTTON_TEXTURE, x, y, 0, 0, STEPPER_SIZE, STEPPER_SIZE, STEPPER_SIZE, STEPPER_SIZE);
+        guiGraphics.renderItem(icon, x + 1, y + 1);
+        if (!on) {
+            // Items draw at a raised depth, so the cross has to be raised above them.
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(0, 0, 200);
+            guiGraphics.blit(OFF_OVERLAY_TEXTURE, x, y, 0, 0, STEPPER_SIZE, STEPPER_SIZE, STEPPER_SIZE, STEPPER_SIZE);
+            guiGraphics.pose().popPose();
+        }
+    }
+
+    private FarmOption autoDispenseOption() {
+        return new FarmOption(() -> Component.translatable("gui.dermicraft.farm.option.auto_dispense"),
+                (guiGraphics, x, y) -> {
+                    RenderSystem.setShader(GameRenderer::getPositionTexShader);
+                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    if (menu.BE.isAutoDrainEnabled()) {
+                        blitRotated90(guiGraphics, AUTO_DISPENSE_ON_TEXTURE, x, y, STEPPER_SIZE);
+                    } else {
+                        guiGraphics.blit(AUTO_DISPENSE_OFF_TEXTURE, x, y, 0, 0, STEPPER_SIZE, STEPPER_SIZE,
+                                STEPPER_SIZE, STEPPER_SIZE);
+                    }
+                },
+                () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new net.scruffy.dermicraft.network.AutoDrainToggleClickPayload(menu.BE.getBlockPos())),
+                () -> List.of(Component.translatable("tooltip.dermicraft.machine.auto_dispense"
+                        + (menu.BE.isAutoDrainEnabled() ? "_on" : "_off"))));
+    }
+
+    private int getOptionsTab() {
+        return farmTabs.size() - 1;
+    }
+
     // ---- Lifecycle -----------------------------------------------------------------------------------
 
     @Override
@@ -191,6 +274,11 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
         all.add(farmTab("field"));
         all.add(farmTab("module"));
         all.addAll(createExtraTabs());
+        all.add(farmTab("options"));
+        List<FarmOption> rows = new ArrayList<>();
+        rows.add(autoDispenseOption());
+        rows.addAll(createExtraOptions());
+        options = rows;
         farmTabs = all;
         tabs = all.stream().map(tab -> new Tab(tab.initial(), TEXT_COLOR)).toList();
         fuelRenderer = createGaugeRenderer(menu.BE.getFuelTank().getCapacity());
@@ -228,11 +316,14 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
             return true;
         }
 
-        if (menu.getActiveTab() == AbstractFarmMenu.HOME_TAB && MouseUtil.isMouseOver((int) mouseX, (int) mouseY,
-                x + FarmLayout.AUTO_DISPENSE_X, y + FarmLayout.AUTO_DISPENSE_Y, STEPPER_SIZE, STEPPER_SIZE)) {
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                    new net.scruffy.dermicraft.network.AutoDrainToggleClickPayload(menu.BE.getBlockPos()));
-            return true;
+        if (menu.getActiveTab() == getOptionsTab()) {
+            for (int i = 0; i < options.size(); i++) {
+                if (MouseUtil.isMouseOver((int) mouseX, (int) mouseY, x + FarmLayout.OPTION_X, y + FarmLayout.getOptionY(i),
+                        STEPPER_SIZE, STEPPER_SIZE)) {
+                    options.get(i).click().run();
+                    return true;
+                }
+            }
         }
 
         for (Stepper stepper : steppers) {
@@ -285,19 +376,15 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
             }
             renderGauge(guiGraphics, fuelRenderer, menu.BE.getFuelTank().getFluid(),
                     x + FarmLayout.FUEL_GAUGE_X, y + FarmLayout.FUEL_GAUGE_Y);
-            int dispenseX = x + FarmLayout.AUTO_DISPENSE_X;
-            int dispenseY = y + FarmLayout.AUTO_DISPENSE_Y;
-            if (menu.BE.isAutoDrainEnabled()) {
-                blitRotated90(guiGraphics, AUTO_DISPENSE_ON_TEXTURE, dispenseX, dispenseY, STEPPER_SIZE);
-            } else {
-                guiGraphics.blit(AUTO_DISPENSE_OFF_TEXTURE, dispenseX, dispenseY, 0, 0, STEPPER_SIZE, STEPPER_SIZE,
-                        STEPPER_SIZE, STEPPER_SIZE);
-            }
             renderHomeExtras(guiGraphics, x, y);
         } else if (tab == AbstractFarmMenu.FIELD_TAB) {
             // Nothing behind the steppers: the readout and labels are text (see renderLabels).
         } else if (tab == AbstractFarmMenu.MODULE_TAB) {
             renderModuleTab(guiGraphics, x, y);
+        } else if (tab == getOptionsTab()) {
+            for (int i = 0; i < options.size(); i++) {
+                options.get(i).art().draw(guiGraphics, x + FarmLayout.OPTION_X, y + FarmLayout.getOptionY(i));
+            }
         } else {
             renderExtraTabBg(guiGraphics, x, y, tab);
         }
@@ -347,11 +434,6 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
                         FarmLayout.getInputSlotX(i) + 1, FarmLayout.getInputSlotY(i) + 1,
                         menu.BE.getInputInventory().getStackInSlot(i), getInputSlotTooltip());
             }
-            if (MouseUtil.isMouseOver(mouseX, mouseY, x + FarmLayout.AUTO_DISPENSE_X, y + FarmLayout.AUTO_DISPENSE_Y,
-                    STEPPER_SIZE, STEPPER_SIZE)) {
-                guiGraphics.renderTooltip(this.font, Component.translatable("tooltip.dermicraft.machine.auto_dispense"
-                        + (menu.BE.isAutoDrainEnabled() ? "_on" : "_off")), mouseX - x, mouseY - y);
-            }
             renderHomeLabels(guiGraphics, mouseX, mouseY, x, y);
         } else if (tab == AbstractFarmMenu.FIELD_TAB) {
             guiGraphics.drawString(this.font, Component.translatable("gui.dermicraft.farm.field",
@@ -370,6 +452,16 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
                 guiGraphics.renderComponentTooltip(this.font, EvolutionPanel.getEmptySlotTooltip(), mouseX - x, mouseY - y);
             }
             EvolutionPanel.renderTooltip(guiGraphics, font, mouseX - x, mouseY - y, getEvolutionPanelCells());
+        } else if (tab == getOptionsTab()) {
+            for (int i = 0; i < options.size(); i++) {
+                FarmOption option = options.get(i);
+                guiGraphics.drawString(this.font, option.label().get(), FarmLayout.OPTION_LABEL_X,
+                        FarmLayout.getOptionY(i) + 5, TEXT_COLOR, false);
+                if (MouseUtil.isMouseOver(mouseX, mouseY, x + FarmLayout.OPTION_X, y + FarmLayout.getOptionY(i),
+                        STEPPER_SIZE, STEPPER_SIZE)) {
+                    guiGraphics.renderTooltip(this.font, option.tooltip().get(), option.table().get(), mouseX - x, mouseY - y);
+                }
+            }
         } else {
             renderExtraTabLabels(guiGraphics, tab);
         }

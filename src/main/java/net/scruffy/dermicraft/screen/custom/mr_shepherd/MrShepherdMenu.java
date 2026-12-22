@@ -23,6 +23,8 @@ public class MrShepherdMenu extends AbstractFarmMenu<MrShepherdBlockEntity> {
     // clickMenuButton ids, mirrors vanilla's loom/enchant-table button convention.
     public static final int BUTTON_CAP_UP = 0;
     public static final int BUTTON_CAP_DOWN = 1;
+    public static final int BUTTON_HARVEST = 2;
+    public static final int BUTTON_BREED_AND_CULL = 3;
 
     public MrShepherdMenu(int containerId, Inventory inv, FriendlyByteBuf extraData) {
         this(containerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), extraData.readVarInt());
@@ -49,6 +51,8 @@ public class MrShepherdMenu extends AbstractFarmMenu<MrShepherdBlockEntity> {
         switch (id) {
             case BUTTON_CAP_UP -> BE.changePopulationCap(1);
             case BUTTON_CAP_DOWN -> BE.changePopulationCap(-1);
+            case BUTTON_HARVEST -> BE.toggleHarvest();
+            case BUTTON_BREED_AND_CULL -> BE.toggleBreedAndCull();
             default -> {
                 return false;
             }

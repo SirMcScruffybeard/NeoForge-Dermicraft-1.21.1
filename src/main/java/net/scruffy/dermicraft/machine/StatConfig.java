@@ -34,6 +34,7 @@ public final class StatConfig {
     private static final ModConfigSpec.DoubleValue HUNTER_FUEL_STEPS_PER_HIT;
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> HUNTER_POPULATION_CAP;
     private static final ModConfigSpec.IntValue HUNTER_WEAPON_WEAR_PER_HIT;
+    private static final ModConfigSpec.DoubleValue SHEPHERD_HARVEST_COOLDOWN_SECONDS;
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> SIMPLE_MACHINE_SPEED;
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> SIMPLE_MACHINE_FUEL_USE;
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> SIMPLE_MACHINE_MAX_HEALTH;
@@ -126,6 +127,8 @@ public final class StatConfig {
         HUNTER_POPULATION_CAP = tierList("hunterPopulationCap", "The most hostile mobs standing in Mr. Hunter's field that its bait will allow, per tier (it counts every hostile mob there however it got there; the player can set it lower on the Population tab). Overgrowth adds to it like any numeric stat.", StatDefaults.HUNTER_POPULATION_CAP, 0, 1000);
         HUNTER_WEAPON_WEAR_PER_HIT = BUILDER.comment("Durability a Mr. Hunter hit takes from the weapon in its weapon slot. The weapon is never used up: Mr. Hunter stops using it when one point is left.")
                 .defineInRange("hunterWeaponWearPerHit", (int) StatDefaults.HUNTER_WEAPON_WEAR_PER_HIT, 1, 1000);
+        SHEPHERD_HARVEST_COOLDOWN_SECONDS = BUILDER.comment("Seconds before Mr. Shepherd can take the same product (milk, stew) from the same animal again. Wool is not affected: a sheep must regrow it.")
+                .defineInRange("shepherdHarvestCooldownSeconds", StatDefaults.SHEPHERD_HARVEST_COOLDOWN_SECONDS, 1.0, 1000000.0);
         BUILDER.pop();
 
         BUILDER.push("skin_tank");
@@ -345,7 +348,7 @@ public final class StatConfig {
                 table(HUNTER_DAMAGE, StatDefaults.HUNTER_DAMAGE), table(HUNTER_HITS_PER_CYCLE, StatDefaults.HUNTER_HITS_PER_CYCLE),
                 HUNTER_FUEL_STEPS_PER_HIT.get(),
                 table(HUNTER_POPULATION_CAP, StatDefaults.HUNTER_POPULATION_CAP),
-                HUNTER_WEAPON_WEAR_PER_HIT.get(),
+                HUNTER_WEAPON_WEAR_PER_HIT.get(), SHEPHERD_HARVEST_COOLDOWN_SECONDS.get(),
                 new net.scruffy.dermicraft.module.StackingRule(WORK_SPEED_STACKING_MODE.get(), WORK_SPEED_STACKING_RATIO.get()),
                 new net.scruffy.dermicraft.module.StackingRule(CAPACITY_STACKING_MODE.get(), CAPACITY_STACKING_RATIO.get()),
                 OVERGROWTH_PERCENT.get(), OVERGROWTH_MAX_LEVEL.get(),

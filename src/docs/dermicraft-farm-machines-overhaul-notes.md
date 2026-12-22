@@ -663,3 +663,18 @@ A new single-protection Ward module, **Fire**, joining Explosion, Mob Grief, Far
 - **Gate Module Frame:** Module Frame ringed by 8 Obsidian, crafting table only. **Overworld Gate:** frame + 4 Diamond Blocks, or Mutator frame + 3240 mB Molten Diamond. **Nether Gate:** frame + 4 Netherite Ingots, or Mutator frame + 360 mB Molten Netherite. Watch the Netherite price in playtest (softer fallback: 2 Netherite Ingots + 2 Ancient Debris).
 - **End Gate not built.** Dragon\x27s Breath was rejected (user): it ties to the dragon fight, not to the End. The user wants End fruit (chorus). Proposed: 8 Popped Chorus Fruit in a ring around the Gate Module Frame, crafting table only (no chorus fluid); open.
 - **End Gate built (user, 2026-12-19):** Gate Module Frame ringed by 8 Popped Chorus Fruit, crafting table only. All three Gates and the frame now have recipes; the Gate pass is done.
+
+### Shepherd harvesting decisions (user, 2026-12-21; not built)
+- First pass is **milk** (Bucket -> Milk Bucket; cows, goats, mooshrooms) and **Mushroom Stew** (Bowl; mooshrooms). No Mr. Butcher block; Shepherd does both. Wool stays free.
+- The Bucket or Bowl from the feed row is **consumed** (returning it would hand out free containers).
+- Milking gets an **on/off toggle** per machine.
+- Per-animal cooldown is a **server config option, default 5 minutes**.
+- **Open, before building:** an Options tab holding the auto-dispense toggle and other per-machine options, for Shepherd and possibly other machines (user asked for thoughts).
+
+### Shepherd harvesting and farm Options tab built (2026-12-21, untested in game)
+- Data map `dermicraft:shepherd_harvest` (entity type -> list of `{item?, result?}`); no result = shear through NeoForge `IShearable` (the old "no public Shearable API" comment was wrong). Damageable item wears 1, others consumed. Defaults: cow/goat bucket->milk, mooshroom bucket->milk and bowl->stew, sheep free shear.
+- Cooldown per animal **per product** (persistent data), config `farm.shepherdHarvestCooldownSeconds`, default 300.
+- One Harvest toggle (wool included) and a Breed and cull toggle, both on by default. Harvesting counts as one work kind (it replaced shearing).
+- Options tab (last tab) on all farm machines: auto-dispense moved off Home; Mr. Logger leaf and growth toggles moved there.
+- Player/server owner docs started: `src/docs/dermicraft-player-and-server-guide.md` (includes the cull-with-wool edge case, per the user).
+- **Harvest tooltip (user, 2026-12-21):** "Harvest: On. Receive items from herd", then the Shift hint; holding Shift shows a Mob | In | Out table built from the `shepherd_harvest` data map (now synced). Shearing rows read "Shearing drops", no item is "-". Off tooltip unchanged. Table component: `TableTooltip` / `ClientTableTooltip`, reusable.

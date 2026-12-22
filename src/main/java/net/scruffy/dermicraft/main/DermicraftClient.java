@@ -264,6 +264,11 @@ public class DermicraftClient {
     }
 
     @SubscribeEvent
+    public static void registerTooltipComponents(net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(net.scruffy.dermicraft.screen.TableTooltip.class, net.scruffy.dermicraft.screen.ClientTableTooltip::new);
+    }
+
+    @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.SKIN_TANK_MENU.get(), SkinTankScreen::new);
         event.register(ModMenuTypes.DROOLING_CAULDRON_MENU.get(), DroolingCauldronScreen::new);

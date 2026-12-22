@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.item.Item;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -16,7 +15,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.common.IShearable;
+import net.scruffy.dermicraft.datagen.datamaps.ModDataMaps;
+import net.scruffy.dermicraft.machine.SimpleMachineStats;
+import net.scruffy.dermicraft.property.ShepherdHarvestProperties;
+import net.scruffy.dermicraft.property.ShepherdHarvestProperties.Harvest;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -59,7 +63,7 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
 
 
     private static final int PICKUP_MARGIN = 1;  // pickup-only overreach on each horizontal side
-    // A fuel step pays for this many kinds of work in one cycle (pick-up, XP, shearing, growing, breeding, culling are the six
+    // A fuel step pays for this many kinds of work in one cycle (pick-up, XP, harvesting, growing, breeding, culling are the six
     // kinds), so a typical cycle of about three costs one step, as it did when a cycle with any work cost a whole step.
     private static final int WORK_KINDS_PER_STEP = 3;
 
@@ -99,6 +103,10 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
 
     private int waveTimer = 0;
     private int populationCap = DEFAULT_POPULATION_CAP;
+
+    // Options tab toggles. With breedAndCull off the machine neither feeds for breeding nor kills.
+    private boolean harvestEnabled = true;
+    private boolean breedAndCull = true;
 
     // Last real fuel's heal value, and which fluid it came from. FuelTank.getHeal() returns 0.0 on an
     // EMPTY tank, which would collapse the max cap to the minimum and destructively clamp the player's
@@ -163,6 +171,26 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
         updateBlock();
     }
 
+    public boolean isHarvestEnabled() {
+        return harvestEnabled;
+    }
+
+    public void toggleHarvest() {
+        harvestEnabled = !harvestEnabled;
+        setChanged();
+        updateBlock();
+    }
+
+    public boolean isBreedAndCull() {
+        return breedAndCull;
+    }
+
+    public void toggleBreedAndCull() {
+        breedAndCull = !breedAndCull;
+        setChanged();
+        updateBlock();
+    }
+
     /**
      * Recomputes the remembered fuel stats when a different fuel is loaded, and clamps the player's
      * selection down if the new fuel's ceiling is lower. The clamp is deliberately destructive --
@@ -193,16 +221,15 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
 
         if (!(level instanceof ServerLevel serverLevel)) return;
 
-        // Shearing runs before culling so a sheep can never be harvested with its wool still on.
-        // cullOverpopulation() also guards this explicitly, so the guarantee doesn't depend on order.
+        // Harvesting runs before culling so a sheep is normally shorn before it can be culled.
         AABB area = workArea();
         int kindsOfWork = 0; // fuel follows the work: each kind of work that did something this cycle is paid for
         if (collectItems(serverLevel, pickupArea())) kindsOfWork++; // wider than the rest -- see pickupArea()
         if (collectXp(serverLevel, pickupArea())) kindsOfWork++; // same area, same cadence as item pickup
-        if (shearSheep(serverLevel, area)) kindsOfWork++;
+        if (harvestEnabled && harvestAnimals(serverLevel, area)) kindsOfWork++;
         if (growBabies(serverLevel, area)) kindsOfWork++;
-        if (breedAnimals(serverLevel, area)) kindsOfWork++;
-        if (cullOverpopulation(serverLevel, area)) kindsOfWork++;
+        if (breedAndCull && breedAnimals(serverLevel, area)) kindsOfWork++;
+        if (breedAndCull && cullOverpopulation(serverLevel, area)) kindsOfWork++;
 
         if (kindsOfWork > 0) {
             burnFuel(kindsOfWork / (float) WORK_KINDS_PER_STEP);
@@ -290,31 +317,94 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
         return any;
     }
 
-    // ---- Shearing ---------------------------------------------------------------------------------
-    // No public Shearable API to hook in this NeoForge version, so shearing is done manually: mark
-    // the sheep sheared and spawn 1-3 wool of its color as a world item entity, mirroring vanilla
-    // ShearsItem's own behavior. Wool is swept into the buffer by the pickup pass on a later cycle.
+    // ---- Non-lethal harvests ------------------------------------------------------------------------
+    // What each mob gives, and what the feed row must hold for it, is the shepherd_harvest data map. A harvest with a result
+    // (milk, stew) is on a per-animal, per-product cooldown; one without is shearing, which waits for the mob to regrow.
 
-    private boolean shearSheep(ServerLevel level, AABB area) {
+    private static final String HARVEST_TIME_KEY = "dermicraft_harvested_";
+
+    private boolean harvestAnimals(ServerLevel level, AABB area) {
         boolean any = false;
-        for (Sheep sheep : level.getEntitiesOfClass(Sheep.class, area, Sheep::isAlive)) {
-            if (sheep.isSheared() || sheep.isBaby()) continue;
-            shearOne(level, sheep);
-            any = true;
+        for (Animal animal : level.getEntitiesOfClass(Animal.class, area, Animal::isAlive)) {
+            if (animal.isBaby()) continue;
+            for (Harvest harvest : harvestsOf(animal)) {
+                any |= harvest.result().isPresent()
+                        ? collectProduct(level, animal, harvest, harvest.result().get())
+                        : shear(level, animal, harvest);
+            }
         }
         return any;
     }
 
-    /** Shears one sheep: marks it sheared and drops 1-3 wool of its colour as a world item. */
-    private void shearOne(ServerLevel level, Sheep sheep) {
-        sheep.setSheared(true);
-        int count = 1 + level.getRandom().nextInt(3);
-        Item wool = BuiltInRegistries.ITEM.get(
-                ResourceLocation.withDefaultNamespace(sheep.getColor().getName() + "_wool"));
-        level.addFreshEntity(new ItemEntity(level, sheep.getX(), sheep.getY(), sheep.getZ(),
-                new ItemStack(wool, count)));
-        level.playSound(null, sheep.getX(), sheep.getY(), sheep.getZ(),
-                SoundEvents.SHEEP_SHEAR, sheep.getSoundSource(), 1.0F, 1.0F);
+    private static List<Harvest> harvestsOf(Animal animal) {
+        ShepherdHarvestProperties properties = animal.getType().builtInRegistryHolder().getData(ModDataMaps.SHEPHERD_HARVEST);
+        return properties == null ? List.of() : properties.harvests();
+    }
+
+    private boolean collectProduct(ServerLevel level, Animal animal, Harvest harvest, ItemStack result) {
+        String key = HARVEST_TIME_KEY + BuiltInRegistries.ITEM.getKey(result.getItem());
+        CompoundTag data = animal.getPersistentData();
+        long now = level.getGameTime();
+        if (data.contains(key) && now - data.getLong(key) < SimpleMachineStats.getShepherdHarvestCooldownTicks()) return false;
+
+        int slot = findHarvestItem(harvest);
+        if (harvest.item().isPresent() && slot < 0) return false;
+        if (!canBuffer(result)) return false; // don't use up a container for a product with nowhere to go
+
+        payHarvestItem(level, slot);
+        insertIntoBuffer(result.copy());
+        data.putLong(key, now);
+        level.playSound(null, animal.getX(), animal.getY(), animal.getZ(),
+                SoundEvents.COW_MILK, animal.getSoundSource(), 1.0F, 1.0F);
+        return true;
+    }
+
+    /** Shears the mob through NeoForge's shared shearing interface; the drops land as world items for the pickup pass. */
+    private boolean shear(ServerLevel level, Animal animal, Harvest harvest) {
+        if (animal.isBaby() || !(animal instanceof IShearable target)) return false;
+        int slot = findHarvestItem(harvest);
+        if (harvest.item().isPresent() && slot < 0) return false;
+
+        ItemStack tool = slot < 0 ? ItemStack.EMPTY : INPUT_INVENTORY.getStackInSlot(slot).copy();
+        BlockPos pos = animal.blockPosition();
+        if (!target.isShearable(null, tool, level, pos)) return false;
+
+        for (ItemStack drop : target.onSheared(null, tool, level, pos)) {
+            target.spawnShearedDrop(level, pos, drop);
+        }
+        payHarvestItem(level, slot);
+        return true;
+    }
+
+    /** The feed-row slot holding what this harvest needs, or -1 (also when it needs nothing). */
+    private int findHarvestItem(Harvest harvest) {
+        if (harvest.item().isEmpty()) return -1;
+        for (int slot = 0; slot < INPUT_INVENTORY.getSlots(); slot++) {
+            ItemStack stack = INPUT_INVENTORY.getStackInSlot(slot);
+            if (!stack.isEmpty() && harvest.item().get().test(stack)) return slot;
+        }
+        return -1;
+    }
+
+    /** An item with durability wears by 1 (Unbreaking applies); anything else is used up. -1 pays nothing. */
+    private void payHarvestItem(ServerLevel level, int slot) {
+        if (slot < 0) return;
+        ItemStack stack = INPUT_INVENTORY.getStackInSlot(slot);
+        if (stack.isDamageableItem()) {
+            ItemStack worn = stack.copy();
+            worn.hurtAndBreak(1, level, (LivingEntity) null, item -> {});
+            INPUT_INVENTORY.setStackInSlot(slot, worn);
+        } else {
+            INPUT_INVENTORY.extractItem(slot, 1, false);
+        }
+    }
+
+    private boolean canBuffer(ItemStack stack) {
+        ItemStack remaining = stack.copy();
+        for (int i = 0; i < getBufferSlotCount() && !remaining.isEmpty(); i++) {
+            remaining = INVENTORY.insertItem(getBufferStartSlot() + i, remaining, true);
+        }
+        return remaining.isEmpty();
     }
 
     // ---- Breeding -------------------------------------------------------------------------------
@@ -404,10 +494,11 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
         }
         if (oldest == null) return false;
 
-        // Never destroy wool. shearSheep() runs earlier in the same cycle so this is normally already
-        // true, but relying on tick order would mean a future reorder silently starts eating wool.
-        if (oldest instanceof Sheep sheep && !sheep.isSheared() && !sheep.isBaby()) {
-            shearOne(level, sheep);
+        // Shear before killing so no wool is lost. A required tool that is missing does not stall culling.
+        if (harvestEnabled) {
+            for (Harvest harvest : harvestsOf(oldest)) {
+                if (harvest.result().isEmpty()) shear(level, oldest, harvest);
+            }
         }
 
         oldest.hurt(level.damageSources().generic(), Float.MAX_VALUE);
@@ -506,6 +597,8 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
         super.saveAdditional(tag, registries);
         tag.put("xp_tank", XP_TANK.writeToNBT(registries, new CompoundTag()));
         tag.putInt("populationCap", populationCap);
+        tag.putBoolean("harvestEnabled", harvestEnabled);
+        tag.putBoolean("breedAndCull", breedAndCull);
         // Persisted so an empty tank still remembers its last fuel's cap across a reload.
         tag.putFloat("rememberedHeal", rememberedHeal);
         tag.putString("rememberedFuel", BuiltInRegistries.FLUID.getKey(rememberedFuel).toString());
@@ -516,6 +609,8 @@ public class MrShepherdBlockEntity extends AbstractFarmBlockEntity {
         super.loadAdditional(tag, registries);
         if (tag.contains("xp_tank")) XP_TANK.readFromNBT(registries, tag.getCompound("xp_tank"));
         if (tag.contains("populationCap")) populationCap = tag.getInt("populationCap");
+        harvestEnabled = !tag.contains("harvestEnabled") || tag.getBoolean("harvestEnabled");
+        breedAndCull = !tag.contains("breedAndCull") || tag.getBoolean("breedAndCull");
         if (tag.contains("rememberedHeal")) rememberedHeal = tag.getFloat("rememberedHeal");
         if (tag.contains("rememberedFuel")) {
             rememberedFuel = BuiltInRegistries.FLUID.get(ResourceLocation.parse(tag.getString("rememberedFuel")));

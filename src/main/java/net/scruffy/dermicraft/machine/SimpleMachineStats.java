@@ -109,6 +109,11 @@ public final class SimpleMachineStats {
         return (float) StatConfig.getCurrent().hunterFuelStepsPerHit();
     }
 
+    /** Ticks before Mr. Shepherd can take the same product from the same animal again (server config). */
+    public static long getShepherdHarvestCooldownTicks() {
+        return Math.round(StatConfig.getCurrent().shepherdHarvestCooldownSeconds() * 20);
+    }
+
     /** The furthest a farm machine's field may sit from it at this tier; Overgrowth adds none. */
     public static int getMaxFieldDistance(@Nullable MachineStatKey machine, EvolutionStateData state) {
         return Math.max(1, StatTable.toInt(StatConfig.getCurrent().fieldDistanceFor(machine)[state.tier() - 1]));

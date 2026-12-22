@@ -9,6 +9,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.neoforged.neoforge.common.data.DataMapProvider;
+import net.scruffy.dermicraft.property.ShepherdHarvestProperties;
+import net.scruffy.dermicraft.property.ShepherdHarvestProperties.Harvest;
 import net.scruffy.dermicraft.datagen.tag.ModTags;
 import net.scruffy.dermicraft.fluid.ModFluids;
 import net.scruffy.dermicraft.hazard.FluidHazardData;
@@ -316,6 +318,15 @@ public class ModDataMapProvider extends DataMapProvider {
         // Mr. Hunter's baits, one item per mob (the map is keyed by item). Mostly the mob's own drop; the Nether and End baits
         // need that world's Gate outside it. Blaze rod (blaze) and ghast tear (ghast) came with the Amnesia module, since a hit
         // blaze or ghast would otherwise hit back. No bait for the endermite or the variants without an item of their own.
+        // Mr. Shepherd's non-lethal harvests. Wool needs no item; milk takes a Bucket and stew a Bowl.
+        this.builder(ModDataMaps.SHEPHERD_HARVEST)
+                .add(getResourceLocation(EntityType.COW), ShepherdHarvestProperties.of(Harvest.of(Items.BUCKET, Items.MILK_BUCKET)), false)
+                .add(getResourceLocation(EntityType.GOAT), ShepherdHarvestProperties.of(Harvest.of(Items.BUCKET, Items.MILK_BUCKET)), false)
+                .add(getResourceLocation(EntityType.MOOSHROOM), ShepherdHarvestProperties.of(
+                        Harvest.of(Items.BUCKET, Items.MILK_BUCKET), Harvest.of(Items.BOWL, Items.MUSHROOM_STEW)), false)
+                .add(getResourceLocation(EntityType.SHEEP), ShepherdHarvestProperties.of(Harvest.shearFree()), false)
+                ;
+
         this.builder(ModDataMaps.HUNTER_BAIT)
                 .add(getResourceLocation(Items.GUNPOWDER), new HunterBaitProperties(EntityType.CREEPER, 2, 1, 1f), false)
                 .add(getResourceLocation(Items.PHANTOM_MEMBRANE), new HunterBaitProperties(EntityType.PHANTOM, 3, 1, 1f), false)

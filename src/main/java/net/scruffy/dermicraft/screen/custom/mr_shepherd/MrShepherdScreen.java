@@ -1,13 +1,25 @@
 package net.scruffy.dermicraft.screen.custom.mr_shepherd;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.scruffy.dermicraft.screen.TableTooltip;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.scruffy.dermicraft.datagen.datamaps.ModDataMaps;
+import net.scruffy.dermicraft.property.ShepherdHarvestProperties;
 import net.scruffy.dermicraft.renderer.gui.FluidTankRenderer;
 import net.scruffy.dermicraft.screen.AbstractFarmScreen;
 import net.scruffy.dermicraft.screen.FarmLayout;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
+import java.util.Optional;
 
 /**
  * Mr. Shepherd's screen: the shared farm screen's Home and Field tabs, with the XP gauge as a second horizontal row
@@ -44,6 +56,57 @@ public class MrShepherdScreen extends AbstractFarmScreen<MrShepherdMenu> {
     @Override
     protected List<FarmTab> createExtraTabs() {
         return List.of(farmTab("population"));
+    }
+
+    @Override
+    protected List<FarmOption> createExtraOptions() {
+        return List.of(
+                toggleOption("gui.dermicraft.farm.option.harvest", new ItemStack(Items.BUCKET), menu.BE::isHarvestEnabled,
+                        MrShepherdMenu.BUTTON_HARVEST, this::getHarvestTooltip).withTable(this::getHarvestTable),
+                toggleOption("gui.dermicraft.farm.option.breed_and_cull", new ItemStack(Items.WHEAT), menu.BE::isBreedAndCull,
+                        MrShepherdMenu.BUTTON_BREED_AND_CULL, () -> List.of(Component.translatable(menu.BE.isBreedAndCull()
+                                ? "tooltip.dermicraft.mr_shepherd.breed_on" : "tooltip.dermicraft.mr_shepherd.breed_off"))));
+    }
+
+    private List<Component> getHarvestTooltip() {
+        if (!menu.BE.isHarvestEnabled()) {
+            return List.of(Component.translatable("tooltip.dermicraft.mr_shepherd.harvest_off"));
+        }
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("tooltip.dermicraft.mr_shepherd.harvest_on"));
+        if (!Screen.hasShiftDown()) {
+            lines.add(Component.translatable("tooltip.dermicraft.hold_shift_for_info",
+                    Component.literal("Shift").withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        return lines;
+    }
+
+    /** While Shift is held on an enabled Harvest option: every harvest the shepherd_harvest data map allows. */
+    private Optional<TooltipComponent> getHarvestTable() {
+        if (!menu.BE.isHarvestEnabled() || !Screen.hasShiftDown()) return Optional.empty();
+
+        List<List<Component>> rows = new ArrayList<>();
+        BuiltInRegistries.ENTITY_TYPE.getDataMap(ModDataMaps.SHEPHERD_HARVEST).forEach((mob, properties) -> {
+            Component mobName = BuiltInRegistries.ENTITY_TYPE.get(mob).getDescription();
+            for (ShepherdHarvestProperties.Harvest harvest : properties.harvests()) {
+                // A tag may match several items; the first stands for it. Shearing has no fixed result in the data.
+                Component in = harvest.item()
+                        .filter(ingredient -> ingredient.getItems().length > 0)
+                        .<Component>map(ingredient -> ingredient.getItems()[0].getHoverName())
+                        .orElseGet(() -> Component.literal("-"));
+                Component out = harvest.result()
+                        .<Component>map(ItemStack::getHoverName)
+                        .orElseGet(() -> Component.translatable("tooltip.dermicraft.mr_shepherd.harvest_shearing"));
+                rows.add(List.of(mobName, in, out));
+            }
+        });
+        rows.sort(Comparator.comparing((List<Component> row) -> row.get(0).getString())
+                .thenComparing(row -> row.get(2).getString()));
+
+        return Optional.of(new TableTooltip(List.of(
+                Component.translatable("tooltip.dermicraft.mr_shepherd.table.mob"),
+                Component.translatable("tooltip.dermicraft.mr_shepherd.table.in"),
+                Component.translatable("tooltip.dermicraft.mr_shepherd.table.out")), rows));
     }
 
     @Override
