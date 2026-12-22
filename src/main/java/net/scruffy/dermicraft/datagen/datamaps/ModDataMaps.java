@@ -150,8 +150,20 @@ public class ModDataMaps {
                     .synced(net.scruffy.dermicraft.property.ShepherdHarvestProperties.CODEC, false)
                     .build();
 
+    /** What Mr. Logger needs to harvest a kind of leaves -- see {@link net.scruffy.dermicraft.property.LoggerLeafProperties}. */
+    public static final DataMapType<net.minecraft.world.level.block.Block, net.scruffy.dermicraft.property.LoggerLeafProperties> LOGGER_LEAVES =
+            DataMapType.builder(
+                            ResourceLocation.fromNamespaceAndPath(Dermicraft.MOD_ID, "logger_leaves"),
+                            Registries.BLOCK,
+                            net.scruffy.dermicraft.property.LoggerLeafProperties.CODEC
+                    )
+                    // Synced: the input row checks it on the client, and the leaf option's tooltip lists it.
+                    .synced(net.scruffy.dermicraft.property.LoggerLeafProperties.CODEC, false)
+                    .build();
+
     @SubscribeEvent
     public static void register(RegisterDataMapTypesEvent event) {
+        event.register(LOGGER_LEAVES);
         event.register(SHEPHERD_HARVEST);
         event.register(BIOFUELS);
         event.register(EDIBLE_FLUID);

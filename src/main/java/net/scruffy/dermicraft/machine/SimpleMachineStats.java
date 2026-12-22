@@ -114,6 +114,16 @@ public final class SimpleMachineStats {
         return Math.round(StatConfig.getCurrent().shepherdHarvestCooldownSeconds() * 20);
     }
 
+    /** How many leaves make one round of tool wear for Mr. Logger (server config). */
+    public static int getLoggerLeafWearLeaves() {
+        return (int) StatConfig.getCurrent().loggerLeafWearLeaves();
+    }
+
+    /** The durability (or items) each round of leaf wear costs (server config). */
+    public static int getLoggerLeafWearDurability() {
+        return (int) StatConfig.getCurrent().loggerLeafWearDurability();
+    }
+
     /** The furthest a farm machine's field may sit from it at this tier; Overgrowth adds none. */
     public static int getMaxFieldDistance(@Nullable MachineStatKey machine, EvolutionStateData state) {
         return Math.max(1, StatTable.toInt(StatConfig.getCurrent().fieldDistanceFor(machine)[state.tier() - 1]));

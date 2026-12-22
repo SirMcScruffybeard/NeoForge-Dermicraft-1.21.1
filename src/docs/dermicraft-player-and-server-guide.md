@@ -55,4 +55,23 @@ To accept any mod's shears, use a tag: `{ "item": { "tag": "c:tools/shear" } }`.
 Do not add a shearing entry for Mooshrooms unless you want them turned into cows: that is what shearing one does.
 
 ## Mr. Logger
-The **Harvest leaves / Break leaves** and **Faster sapling growth** settings are on the Options tab.
+The **Harvest leaves / Break leaves** and **Faster sapling growth** settings are on the Options tab. Hold Shift over the leaf button to see what each kind of leaves needs.
+
+- **Harvest leaves:** the leaf blocks themselves drop. Free by default.
+- **Break leaves:** broken by hand, for saplings, sticks and apples.
+
+### Making leaves need shears (server owners)
+Data map file: `data/dermicraft/data_maps/block/logger_leaves.json`. Keys are leaf blocks or block tags.
+
+```json
+{
+  "values": {
+    "#minecraft:leaves": { "item": { "item": "minecraft:shears" } }
+  }
+}
+```
+
+- The item must sit in the sapling row, where it takes a slot from saplings.
+- Without it the leaves are broken by hand. Felling never stalls.
+- The item is the tool the leaf loot is rolled with. Vanilla leaves only drop themselves for shears or a Silk Touch tool, so requiring any other item gives no leaf blocks.
+- Wear is set in the `[farm]` section of the server config: every `loggerLeafWearLeaves` leaves (default 1) cost `loggerLeafWearDurability` durability (default 1). At the defaults, one pair of shears lasts about four oak trees. An item with no durability is used up at the same rate. Unbreaking applies.

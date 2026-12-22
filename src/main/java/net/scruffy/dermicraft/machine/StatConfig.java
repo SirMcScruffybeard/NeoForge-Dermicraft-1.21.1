@@ -35,6 +35,8 @@ public final class StatConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> HUNTER_POPULATION_CAP;
     private static final ModConfigSpec.IntValue HUNTER_WEAPON_WEAR_PER_HIT;
     private static final ModConfigSpec.DoubleValue SHEPHERD_HARVEST_COOLDOWN_SECONDS;
+    private static final ModConfigSpec.IntValue LOGGER_LEAF_WEAR_LEAVES;
+    private static final ModConfigSpec.IntValue LOGGER_LEAF_WEAR_DURABILITY;
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> SIMPLE_MACHINE_SPEED;
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> SIMPLE_MACHINE_FUEL_USE;
     private static final ModConfigSpec.ConfigValue<List<? extends Number>> SIMPLE_MACHINE_MAX_HEALTH;
@@ -129,6 +131,10 @@ public final class StatConfig {
                 .defineInRange("hunterWeaponWearPerHit", (int) StatDefaults.HUNTER_WEAPON_WEAR_PER_HIT, 1, 1000);
         SHEPHERD_HARVEST_COOLDOWN_SECONDS = BUILDER.comment("Seconds before Mr. Shepherd can take the same product (milk, stew) from the same animal again. Wool is not affected: a sheep must regrow it.")
                 .defineInRange("shepherdHarvestCooldownSeconds", StatDefaults.SHEPHERD_HARVEST_COOLDOWN_SECONDS, 1.0, 1000000.0);
+        LOGGER_LEAF_WEAR_LEAVES = BUILDER.comment("Leaf wear, when the logger_leaves data map makes Mr. Logger need a tool: every this many leaves cost loggerLeafWearDurability.")
+                .defineInRange("loggerLeafWearLeaves", (int) StatDefaults.LOGGER_LEAF_WEAR_LEAVES, 1, 100000);
+        LOGGER_LEAF_WEAR_DURABILITY = BUILDER.comment("Durability taken from the tool every loggerLeafWearLeaves leaves (items used up, for one without durability). 0 means no wear.")
+                .defineInRange("loggerLeafWearDurability", (int) StatDefaults.LOGGER_LEAF_WEAR_DURABILITY, 0, 100000);
         BUILDER.pop();
 
         BUILDER.push("skin_tank");
@@ -348,7 +354,7 @@ public final class StatConfig {
                 table(HUNTER_DAMAGE, StatDefaults.HUNTER_DAMAGE), table(HUNTER_HITS_PER_CYCLE, StatDefaults.HUNTER_HITS_PER_CYCLE),
                 HUNTER_FUEL_STEPS_PER_HIT.get(),
                 table(HUNTER_POPULATION_CAP, StatDefaults.HUNTER_POPULATION_CAP),
-                HUNTER_WEAPON_WEAR_PER_HIT.get(), SHEPHERD_HARVEST_COOLDOWN_SECONDS.get(),
+                HUNTER_WEAPON_WEAR_PER_HIT.get(), SHEPHERD_HARVEST_COOLDOWN_SECONDS.get(), LOGGER_LEAF_WEAR_LEAVES.get(), LOGGER_LEAF_WEAR_DURABILITY.get(),
                 new net.scruffy.dermicraft.module.StackingRule(WORK_SPEED_STACKING_MODE.get(), WORK_SPEED_STACKING_RATIO.get()),
                 new net.scruffy.dermicraft.module.StackingRule(CAPACITY_STACKING_MODE.get(), CAPACITY_STACKING_RATIO.get()),
                 OVERGROWTH_PERCENT.get(), OVERGROWTH_MAX_LEVEL.get(),

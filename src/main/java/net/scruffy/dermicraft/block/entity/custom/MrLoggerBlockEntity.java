@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -22,6 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.scruffy.dermicraft.datagen.datamaps.ModDataMaps;
+import net.scruffy.dermicraft.property.LoggerLeafProperties;
 import net.scruffy.dermicraft.datagen.tag.ModTags;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.scruffy.dermicraft.block.ModBlocks;
@@ -70,6 +73,8 @@ public class MrLoggerBlockEntity extends AbstractFarmBlockEntity {
     private boolean harvestLeaves = true;
     /** Whether the saplings get extra random ticks (faster growth), which costs fuel. */
     private boolean accelerateGrowth = true;
+    // Leaves taken with a required tool since it was last charged.
+    private int leavesSinceWear = 0;
 
     // Transient sweep state: a sweep is a list of ordered steps (rows or rings), one per wave tick.
     private List<List<BlockPos>> waveSteps = null;
@@ -119,6 +124,57 @@ public class MrLoggerBlockEntity extends AbstractFarmBlockEntity {
         updateBlock();
     }
 
+    // ---- Leaves -------------------------------------------------------------------------------------
+    // With "Harvest leaves" on, each leaf is taken with what the logger_leaves data map asks for: nothing (free, as if by
+    // shears), or a tool from the input row that wears at the config rate. Without the tool the leaf is broken by hand.
+
+    /** Whether the data map names this stack as a leaf tool, so the input row takes it. */
+    private static boolean isLeafTool(ItemStack stack) {
+        for (LoggerLeafProperties properties : BuiltInRegistries.BLOCK.getDataMap(ModDataMaps.LOGGER_LEAVES).values()) {
+            if (properties.item().isPresent() && properties.item().get().test(stack)) return true;
+        }
+        return false;
+    }
+
+    private void breakLeaf(ServerLevel level, BlockPos pos, List<ItemStack> drops) {
+        if (!harvestLeaves) {
+            breakInto(level, pos, drops, ItemStack.EMPTY);
+            return;
+        }
+        LoggerLeafProperties properties = level.getBlockState(pos).getBlock().builtInRegistryHolder()
+                .getData(ModDataMaps.LOGGER_LEAVES);
+        if (properties == null || properties.item().isEmpty()) {
+            breakInto(level, pos, drops, new ItemStack(Items.SHEARS));
+            return;
+        }
+        for (int slot = 0; slot < INPUT_INVENTORY.getSlots(); slot++) {
+            ItemStack stack = INPUT_INVENTORY.getStackInSlot(slot);
+            if (!stack.isEmpty() && properties.item().get().test(stack)) {
+                breakInto(level, pos, drops, stack.copy());
+                wearLeafTool(level, slot);
+                return;
+            }
+        }
+        breakInto(level, pos, drops, ItemStack.EMPTY);
+    }
+
+    /** Counts one leaf against the tool in the slot, charging it each time the config's number of leaves is reached. */
+    private void wearLeafTool(ServerLevel level, int slot) {
+        if (++leavesSinceWear < SimpleMachineStats.getLoggerLeafWearLeaves()) return;
+        leavesSinceWear = 0;
+        int cost = SimpleMachineStats.getLoggerLeafWearDurability();
+        if (cost <= 0) return;
+
+        ItemStack stack = INPUT_INVENTORY.getStackInSlot(slot);
+        if (stack.isDamageableItem()) {
+            ItemStack worn = stack.copy();
+            worn.hurtAndBreak(cost, level, (LivingEntity) null, item -> {});
+            INPUT_INVENTORY.setStackInSlot(slot, worn);
+        } else {
+            INPUT_INVENTORY.extractItem(slot, cost, false);
+        }
+    }
+
     // ---- Saplings (the input row) -----------------------------------------------------------------
 
     private static boolean isSapling(ItemStack stack) {
@@ -127,7 +183,7 @@ public class MrLoggerBlockEntity extends AbstractFarmBlockEntity {
 
     @Override
     protected boolean isInputItemValid(ItemStack stack) {
-        return isSapling(stack);
+        return isSapling(stack) || isLeafTool(stack);
     }
 
     /** Picked-up saplings are split like harvested ones: the greater half to the buffer, the rest to the input row. */
@@ -302,7 +358,6 @@ public class MrLoggerBlockEntity extends AbstractFarmBlockEntity {
         }
         {
             // The leaves always come down with the tree; the toggle only decides what they give (shears or bare hands).
-            ItemStack leafTool = harvestLeaves ? new ItemStack(Items.SHEARS) : ItemStack.EMPTY;
             Set<BlockPos> leaves = new HashSet<>();
             for (BlockPos log : logs) {
                 for (BlockPos near : BlockPos.betweenClosed(log.offset(-LEAF_RADIUS, -LEAF_RADIUS, -LEAF_RADIUS),
@@ -313,7 +368,7 @@ public class MrLoggerBlockEntity extends AbstractFarmBlockEntity {
                 }
             }
             for (BlockPos pos : leaves) {
-                breakInto(level, pos, drops, leafTool);
+                breakLeaf(level, pos, drops);
             }
         }
         for (ItemStack drop : drops) {
@@ -515,6 +570,7 @@ public class MrLoggerBlockEntity extends AbstractFarmBlockEntity {
         super.saveAdditional(tag, registries);
         tag.putBoolean("harvestLeaves", harvestLeaves);
         tag.putBoolean("accelerateGrowth", accelerateGrowth);
+        tag.putInt("leavesSinceWear", leavesSinceWear);
     }
 
     @Override
@@ -522,6 +578,7 @@ public class MrLoggerBlockEntity extends AbstractFarmBlockEntity {
         super.loadAdditional(tag, registries);
         harvestLeaves = !tag.contains("harvestLeaves") || tag.getBoolean("harvestLeaves");
         accelerateGrowth = !tag.contains("accelerateGrowth") || tag.getBoolean("accelerateGrowth");
+        leavesSinceWear = tag.getInt("leavesSinceWear");
     }
 
     @Nullable

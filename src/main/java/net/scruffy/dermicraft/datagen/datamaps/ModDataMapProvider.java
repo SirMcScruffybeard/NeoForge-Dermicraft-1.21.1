@@ -327,6 +327,11 @@ public class ModDataMapProvider extends DataMapProvider {
                 .add(getResourceLocation(EntityType.SHEEP), ShepherdHarvestProperties.of(Harvest.shearFree()), false)
                 ;
 
+        // Mr. Logger's leaf harvesting: no item needed by default. A server owner adds one (shears) to make it cost something.
+        this.builder(ModDataMaps.LOGGER_LEAVES)
+                .add(net.minecraft.tags.BlockTags.LEAVES, net.scruffy.dermicraft.property.LoggerLeafProperties.free(), false)
+                ;
+
         this.builder(ModDataMaps.HUNTER_BAIT)
                 .add(getResourceLocation(Items.GUNPOWDER), new HunterBaitProperties(EntityType.CREEPER, 2, 1, 1f), false)
                 .add(getResourceLocation(Items.PHANTOM_MEMBRANE), new HunterBaitProperties(EntityType.PHANTOM, 3, 1, 1f), false)

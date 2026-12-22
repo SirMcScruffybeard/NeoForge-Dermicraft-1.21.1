@@ -678,3 +678,8 @@ A new single-protection Ward module, **Fire**, joining Explosion, Mob Grief, Far
 - Options tab (last tab) on all farm machines: auto-dispense moved off Home; Mr. Logger leaf and growth toggles moved there.
 - Player/server owner docs started: `src/docs/dermicraft-player-and-server-guide.md` (includes the cull-with-wool edge case, per the user).
 - **Harvest tooltip (user, 2026-12-21):** "Harvest: On. Receive items from herd", then the Shift hint; holding Shift shows a Mob | In | Out table built from the `shepherd_harvest` data map (now synced). Shearing rows read "Shearing drops", no item is "-". Off tooltip unchanged. Table component: `TableTooltip` / `ClientTableTooltip`, reusable.
+
+### Logger leaf data map built (user, 2026-12-21, untested in game)
+- Block data map `dermicraft:logger_leaves` (`{item?}`), default `#minecraft:leaves` with no item (free virtual shears). With an item: taken from the sapling row, used as the loot tool, else leaves broken by hand. Synced.
+- Wear: config `farm.loggerLeafWearLeaves` / `loggerLeafWearDurability` (default 1 / 1); the leaf count since the last charge is saved.
+- Tooltip: existing lines unchanged; Shift also shows a Leaves | In | Out table (All leaves unless some differ).

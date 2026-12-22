@@ -450,6 +450,10 @@
   "tooltip.dermicraft.mr_logger.growth_off": "Faster sapling growth: Off (click to turn on)",
   "tooltip.dermicraft.mr_logger.leaves_off": "Break Leaves",
   "tooltip.dermicraft.mr_logger.leaves_off_info": "Break Leaves: Breaks the leaves for standard drops.",
+  "tooltip.dermicraft.mr_logger.table.leaves": "Leaves",
+  "tooltip.dermicraft.mr_logger.table.all_leaves": "All leaves",
+  "tooltip.dermicraft.mr_logger.table.other_leaves": "Other leaves",
+  "tooltip.dermicraft.mr_logger.table.leaf_blocks": "Leaf blocks",
   "blockEntity.dermicraft.mr_shepherd_be": "Mr. Shepherd",
 
   "block.dermicraft.innards_duct": "Innards Duct",

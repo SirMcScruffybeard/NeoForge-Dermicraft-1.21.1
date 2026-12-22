@@ -14,6 +14,8 @@ import net.scruffy.dermicraft.renderer.gui.FluidTankRenderer;
 import net.scruffy.dermicraft.util.MouseUtil;
 import org.jetbrains.annotations.NotNull;
 
+import com.mojang.datafixers.util.Either;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import java.util.ArrayList;
 import java.util.Optional;
@@ -208,7 +210,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
 
         public FarmOption {}
 
-        /** This row with a table under the first tooltip line, whenever the supplier gives one. */
+        /** This row with a table under its tooltip lines, whenever the supplier gives one. */
         public FarmOption withTable(Supplier<Optional<TooltipComponent>> table) {
             return new FarmOption(label, art, click, tooltip, table);
         }
@@ -258,6 +260,14 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
                         new net.scruffy.dermicraft.network.AutoDrainToggleClickPayload(menu.BE.getBlockPos())),
                 () -> List.of(Component.translatable("tooltip.dermicraft.machine.auto_dispense"
                         + (menu.BE.isAutoDrainEnabled() ? "_on" : "_off"))));
+    }
+
+    /** The row's lines, then its table. Built by hand because vanilla would put a table right under the first line. */
+    private void renderOptionTooltip(GuiGraphics guiGraphics, FarmOption option, int x, int y) {
+        List<Either<FormattedText, TooltipComponent>> elements = new ArrayList<>();
+        option.tooltip().get().forEach(line -> elements.add(Either.left(line)));
+        option.table().get().ifPresent(table -> elements.add(Either.right(table)));
+        guiGraphics.renderComponentTooltipFromElements(this.font, elements, x, y, ItemStack.EMPTY);
     }
 
     private int getOptionsTab() {
@@ -459,7 +469,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
                         FarmLayout.getOptionY(i) + 5, TEXT_COLOR, false);
                 if (MouseUtil.isMouseOver(mouseX, mouseY, x + FarmLayout.OPTION_X, y + FarmLayout.getOptionY(i),
                         STEPPER_SIZE, STEPPER_SIZE)) {
-                    guiGraphics.renderTooltip(this.font, option.tooltip().get(), option.table().get(), mouseX - x, mouseY - y);
+                    renderOptionTooltip(guiGraphics, option, mouseX - x, mouseY - y);
                 }
             }
         } else {
