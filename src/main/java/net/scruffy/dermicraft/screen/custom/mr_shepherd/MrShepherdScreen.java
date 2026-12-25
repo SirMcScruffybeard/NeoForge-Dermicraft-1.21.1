@@ -61,9 +61,9 @@ public class MrShepherdScreen extends AbstractFarmScreen<MrShepherdMenu> {
     @Override
     protected List<FarmOption> createExtraOptions() {
         return List.of(
-                toggleOption("gui.dermicraft.farm.option.harvest", new ItemStack(Items.BUCKET), menu.BE::isHarvestEnabled,
+                toggleOption(new ItemStack(Items.BUCKET), menu.BE::isHarvestEnabled,
                         MrShepherdMenu.BUTTON_HARVEST, this::getHarvestTooltip).withTable(this::getHarvestTable),
-                toggleOption("gui.dermicraft.farm.option.breed_and_cull", new ItemStack(Items.WHEAT), menu.BE::isBreedAndCull,
+                toggleOption(new ItemStack(Items.WHEAT), menu.BE::isBreedAndCull,
                         MrShepherdMenu.BUTTON_BREED_AND_CULL, () -> List.of(Component.translatable(menu.BE.isBreedAndCull()
                                 ? "tooltip.dermicraft.mr_shepherd.breed_on" : "tooltip.dermicraft.mr_shepherd.breed_off"))));
     }

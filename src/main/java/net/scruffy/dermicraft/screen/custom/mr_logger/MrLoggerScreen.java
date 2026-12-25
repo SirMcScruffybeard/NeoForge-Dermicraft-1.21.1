@@ -44,12 +44,10 @@ public class MrLoggerScreen extends AbstractFarmScreen<MrLoggerMenu> {
     @Override
     protected List<FarmOption> createExtraOptions() {
         FarmOption leaves = new FarmOption(
-                () -> Component.translatable(menu.isHarvestingLeaves()
-                        ? "gui.dermicraft.farm.option.leaves_sheared" : "gui.dermicraft.farm.option.leaves_broken"),
                 (guiGraphics, x, y) -> renderItemButton(guiGraphics, x, y, menu.isHarvestingLeaves() ? SHEARS_ICON : LEAF_ICON, true),
                 () -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MrLoggerMenu.BUTTON_LEAVES),
                 this::getLeafTooltip).withTable(this::getLeafTable);
-        FarmOption growth = toggleOption("gui.dermicraft.farm.option.growth", GROWTH_ICON, menu::isAcceleratingGrowth,
+        FarmOption growth = toggleOption(GROWTH_ICON, menu::isAcceleratingGrowth,
                 MrLoggerMenu.BUTTON_GROWTH, () -> List.of(Component.translatable(menu.isAcceleratingGrowth()
                         ? "tooltip.dermicraft.mr_logger.growth_on" : "tooltip.dermicraft.mr_logger.growth_off")));
         return List.of(leaves, growth);

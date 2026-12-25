@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelBuilder;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
 import org.jetbrains.annotations.Nullable;
+import net.scruffy.dermicraft.block.custom.AbstractFarmBlock;
 import net.scruffy.dermicraft.block.custom.EvolutionBlockProperties;
 
 import java.util.List;
@@ -20,7 +21,8 @@ import static net.scruffy.dermicraft.datagen.machine.Dirs.*;
  * Builds a farm machine's multipart blockstate and item model in the style of the simple machines. The stacking order is:
  * the plate for the machine's Overgrowth stage (the same plates the other machines use), the machine's own faces over it
  * (front, back, left, right and top, each a 16 x 16 texture that may have transparent parts), the light mount (by tier)
- * and the light (off, or lit and emissive while the machine runs) on the front, and the port ring (by tier) and center on
+ * and the light (off, lit and emissive while the machine runs, or yellow while it is
+ * stopped on a full buffer) on the front, and the port ring (by tier) and center on
  * the bottom. Every part but the plate is authored with the front on the north face and turned to the machine's facing by
  * the blockstate, which uses the six-way facing of the farm machines (up and down tip the front to look up or down).
  *
@@ -101,6 +103,7 @@ public class FarmMachineModels {
         BlockModelBuilder faces = buildFaces(machine);
         BlockModelBuilder lightOff = parts.buildLight(machine, front, PartModels.Lamp.OFF);
         BlockModelBuilder lightOn = parts.buildLight(machine, front, PartModels.Lamp.ON);
+        BlockModelBuilder lightFull = parts.buildLight(machine, front, PartModels.Lamp.WARNING);
         BlockModelBuilder[] accents = new BlockModelBuilder[5]; // indexed by tier, 1 to 4; null entries without an accent
         BlockModelBuilder[] mounts = new BlockModelBuilder[5];  // indexed by tier, 1 to 4
         BlockModelBuilder[] rings = new BlockModelBuilder[5];
@@ -128,9 +131,11 @@ public class FarmMachineModels {
                         .condition(facing, direction).condition(EvolutionBlockProperties.TIER, tier).end();
             }
             builder.part().modelFile(lightOff).rotationX(rotX).rotationY(rotY).addModel()
-                    .condition(facing, direction).condition(lit, false).end();
+                    .condition(facing, direction).condition(lit, false).condition(AbstractFarmBlock.FULL, false).end();
             builder.part().modelFile(lightOn).rotationX(rotX).rotationY(rotY).addModel()
                     .condition(facing, direction).condition(lit, true).end();
+            builder.part().modelFile(lightFull).rotationX(rotX).rotationY(rotY).addModel()
+                    .condition(facing, direction).condition(AbstractFarmBlock.FULL, true).end();
             if (glowModel != null) {
                 builder.part().modelFile(glowModel).rotationX(rotX).rotationY(rotY).addModel()
                         .condition(facing, direction).condition(lit, true).end();

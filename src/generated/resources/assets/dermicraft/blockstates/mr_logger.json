@@ -88,6 +88,7 @@
       },
       "when": {
         "facing": "down",
+        "full": "false",
         "lit": "false"
       }
     },
@@ -99,6 +100,16 @@
       "when": {
         "facing": "down",
         "lit": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "dermicraft:block/mr_logger/light_warning",
+        "x": 90
+      },
+      "when": {
+        "facing": "down",
+        "full": "true"
       }
     },
     {
@@ -206,6 +217,7 @@
       },
       "when": {
         "facing": "up",
+        "full": "false",
         "lit": "false"
       }
     },
@@ -217,6 +229,16 @@
       "when": {
         "facing": "up",
         "lit": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "dermicraft:block/mr_logger/light_warning",
+        "x": 270
+      },
+      "when": {
+        "facing": "up",
+        "full": "true"
       }
     },
     {
@@ -318,6 +340,7 @@
       },
       "when": {
         "facing": "north",
+        "full": "false",
         "lit": "false"
       }
     },
@@ -328,6 +351,15 @@
       "when": {
         "facing": "north",
         "lit": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "dermicraft:block/mr_logger/light_warning"
+      },
+      "when": {
+        "facing": "north",
+        "full": "true"
       }
     },
     {
@@ -430,6 +462,7 @@
       },
       "when": {
         "facing": "south",
+        "full": "false",
         "lit": "false"
       }
     },
@@ -441,6 +474,16 @@
       "when": {
         "facing": "south",
         "lit": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "dermicraft:block/mr_logger/light_warning",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "full": "true"
       }
     },
     {
@@ -548,6 +591,7 @@
       },
       "when": {
         "facing": "west",
+        "full": "false",
         "lit": "false"
       }
     },
@@ -559,6 +603,16 @@
       "when": {
         "facing": "west",
         "lit": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "dermicraft:block/mr_logger/light_warning",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "full": "true"
       }
     },
     {
@@ -666,6 +720,7 @@
       },
       "when": {
         "facing": "east",
+        "full": "false",
         "lit": "false"
       }
     },
@@ -677,6 +732,16 @@
       "when": {
         "facing": "east",
         "lit": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "dermicraft:block/mr_logger/light_warning",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "full": "true"
       }
     },
     {

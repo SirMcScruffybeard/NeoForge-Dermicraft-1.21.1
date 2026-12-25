@@ -12,13 +12,16 @@ public final class FarmLayout {
     public static final int SLOT_SIZE = 18;
 
     // ---- Options tab ----
-    /** Each option row: its button, then its label. */
-    public static final int OPTION_X = 7;
-    public static final int OPTION_LABEL_X = 30;
+    /** The option buttons fill a grid, left to right and then down. */
+    private static final int OPTIONS_PER_ROW = 7;
+    private static final int OPTION_SPACING = 22;
 
-    /** The top of option row {@code row}. */
-    public static int getOptionY(int row) {
-        return 8 + row * 22;
+    public static int getOptionX(int index) {
+        return 7 + index % OPTIONS_PER_ROW * OPTION_SPACING;
+    }
+
+    public static int getOptionY(int index) {
+        return 8 + index / OPTIONS_PER_ROW * OPTION_SPACING;
     }
 
     /** The "Field: W x L x H" readout, at the top of the Field tab. */
@@ -54,8 +57,8 @@ public final class FarmLayout {
     // ---- Field tab ----
     /** The three stepper rows: a label on the left, a minus and a plus button on the right. */
     public static final int FIELD_LABEL_X = 7;
-    public static final int FIELD_MINUS_X = 62;
-    public static final int FIELD_PLUS_X = 82;
+    public static final int FIELD_MINUS_X = 63;
+    public static final int FIELD_PLUS_X = 83;
     public static final int FIELD_WIDTH_ROW_Y = 16;
     public static final int FIELD_LENGTH_ROW_Y = 38;
     public static final int FIELD_DISTANCE_ROW_Y = 60;

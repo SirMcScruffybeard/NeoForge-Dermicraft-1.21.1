@@ -126,6 +126,9 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     // Pipes and the Gate may fill the input row but never empty it.
     protected final IItemHandler INPUT_CHANNEL = new net.scruffy.dermicraft.util.InsertOnlyItemHandler(INPUT_INVENTORY);
     private float fuelOwed = 0f; // the fractional part of the fuel a burn owes, carried to the next burn (not saved)
+    // Options tab: stop working, rather than drop products, once the output buffer has no empty slot.
+    private boolean stopWhenFull = true;
+
     // Invisible Light blocks this machine has placed over its field. Persisted so they can always be
     // cleaned up (on unfuel, field change, or removal) even across a reload.
     protected final Set<BlockPos> placedLights = new HashSet<>();
@@ -163,7 +166,7 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     /** The machine's work, run on every tick it has enough fuel for. */
     protected abstract void tickFarmWork(Level level);
 
-    /** Runs on every tick the machine does not have enough fuel for (drop a sweep, turn lights off, and so on). */
+    /** Runs on every tick the machine is out of fuel or stopped on a full buffer (drop a sweep, turn lights off, and so on). */
     protected void onOutOfFuel(Level level) {
     }
 
@@ -425,10 +428,35 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
 
     /** Flips the ACTIVE blockstate (on/off texture) only when it actually changes; keeps the same BE. */
     protected void setActive(Level level, boolean active) {
+        setLamp(level, active, false);
+    }
+
+    private void setLamp(Level level, boolean active, boolean full) {
         BlockState state = getBlockState();
-        if (state.getValue(AbstractFarmBlock.ACTIVE) != active) {
-            level.setBlock(worldPosition, state.setValue(AbstractFarmBlock.ACTIVE, active), Block.UPDATE_CLIENTS);
+        if (state.getValue(AbstractFarmBlock.ACTIVE) != active || state.getValue(AbstractFarmBlock.FULL) != full) {
+            level.setBlock(worldPosition, state.setValue(AbstractFarmBlock.ACTIVE, active)
+                    .setValue(AbstractFarmBlock.FULL, full), Block.UPDATE_CLIENTS);
         }
+    }
+
+    // ---- Stop when full ----------------------------------------------------------
+
+    public boolean isStopWhenFull() {
+        return stopWhenFull;
+    }
+
+    public void toggleStopWhenFull() {
+        stopWhenFull = !stopWhenFull;
+        setChanged();
+        updateBlock();
+    }
+
+    /** Full means no empty slot: a partly filled stack only has room for more of the same. */
+    private boolean isBufferFull() {
+        for (int slot = bufferStartSlot; slot < bufferStartSlot + bufferSlotCount; slot++) {
+            if (INVENTORY.getStackInSlot(slot).isEmpty()) return false;
+        }
+        return true;
     }
 
     // ---- Field (the area the machine works, set by the player) -------------------------------------
@@ -876,6 +904,12 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
             if (level.getGameTime() % EVOLUTION_FLOURISH_PERIOD_TICKS == 0) tickGradualFlourish();
             return;
         }
+        // Stopped on a full buffer: no work and no fuel spent, tidied up as when the fuel runs out, until a slot frees.
+        if (stopWhenFull && isBufferFull()) {
+            setLamp(level, false, true);
+            onOutOfFuel(level);
+            return;
+        }
         tickFarmWork(level);
     }
 
@@ -1162,6 +1196,7 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.putBoolean("stopWhenFull", stopWhenFull);
         tag.put("inventory", INVENTORY.serializeNBT(registries));
         tag.put("fuel", FUEL_TANK.writeToNBT(registries, new CompoundTag()));
         tag.putInt("fieldWidth", fieldWidth);
@@ -1183,6 +1218,7 @@ public abstract class AbstractFarmBlockEntity extends EvolvingMachineBlockEntity
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        stopWhenFull = !tag.contains("stopWhenFull") || tag.getBoolean("stopWhenFull");
         // Not a plain INVENTORY.deserializeNBT: a machine saved before a slot was added carries the old Size and would
         // shrink this handler back down, crashing on world load when the menu adds a slot past it (same gotcha
         // documented on SkinTankBlockEntity). loadItemHandler resizes safely.

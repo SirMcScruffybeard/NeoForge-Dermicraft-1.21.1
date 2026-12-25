@@ -683,3 +683,8 @@ A new single-protection Ward module, **Fire**, joining Explosion, Mob Grief, Far
 - Block data map `dermicraft:logger_leaves` (`{item?}`), default `#minecraft:leaves` with no item (free virtual shears). With an item: taken from the sapling row, used as the loot tool, else leaves broken by hand. Synced.
 - Wear: config `farm.loggerLeafWearLeaves` / `loggerLeafWearDurability` (default 1 / 1); the leaf count since the last charge is saved.
 - Tooltip: existing lines unchanged; Shift also shows a Leaves | In | Out table (All leaves unless some differ).
+
+### Stop when full and icon-only Options tab (user, 2026-12-25, untested in game)
+- All farm machines: `stopWhenFull` (default on). Full = no empty buffer slot; paused like out of fuel (sweep dropped, field lights off), no fuel spent. New block state `full` shows the shared `light_warning` lamp.
+- Options tab: on-screen labels removed, buttons in a grid (7 per row), names in tooltips. Stop-when-full icon is a vanilla chest.
+- Population tab plus/minus moved 1 px right (Hunter and Shepherd share the positions).

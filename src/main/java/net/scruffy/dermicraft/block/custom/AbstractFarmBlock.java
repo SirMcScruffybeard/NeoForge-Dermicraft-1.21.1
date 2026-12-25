@@ -41,10 +41,12 @@ public abstract class AbstractFarmBlock extends ModBaseEntityBlock {
 
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty ACTIVE = BlockStateProperties.LIT;
+    /** Stopped because the output buffer is full: the lamp shows its warning color. Never true together with ACTIVE. */
+    public static final BooleanProperty FULL = BooleanProperty.create("full");
 
     protected AbstractFarmBlock(Properties properties) {
         super(properties.noLootTable());
-        this.registerDefaultState(EvolutionBlockProperties.withDefaults(this.stateDefinition.any().setValue(ACTIVE, false)));
+        this.registerDefaultState(EvolutionBlockProperties.withDefaults(this.stateDefinition.any().setValue(ACTIVE, false).setValue(FULL, false)));
     }
 
     /** The block entity type this block's ticker is bound to. */
@@ -69,7 +71,7 @@ public abstract class AbstractFarmBlock extends ModBaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, ACTIVE);
+        builder.add(FACING, ACTIVE, FULL);
         EvolutionBlockProperties.add(builder); // the tier and Overgrowth stage, for the model's plate and accents
     }
 

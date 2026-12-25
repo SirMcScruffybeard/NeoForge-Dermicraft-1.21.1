@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.scruffy.dermicraft.block.entity.custom.base.AbstractFarmBlockEntity;
 import net.scruffy.dermicraft.main.Dermicraft;
 import net.scruffy.dermicraft.renderer.gui.FluidTankRenderer;
@@ -193,7 +194,8 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
     }
 
     // ---- The Options tab -----------------------------------------------------------------------------------
-    // Always the last tab. One row per on/off setting: its button, then a label. A machine adds rows in createExtraOptions.
+    // Always the last tab. A grid of on/off buttons, each named by its tooltip. A machine adds
+    // its own in createExtraOptions.
 
     /** Draws an option's button at a screen position. */
     @FunctionalInterface
@@ -201,31 +203,30 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
         void draw(GuiGraphics guiGraphics, int x, int y);
     }
 
-    protected record FarmOption(Supplier<Component> label, ButtonArt art, Runnable click, Supplier<List<Component>> tooltip,
+    protected record FarmOption(ButtonArt art, Runnable click, Supplier<List<Component>> tooltip,
                                 Supplier<Optional<TooltipComponent>> table) {
         // Public so a machine's screen, in its own package, can build a row.
-        public FarmOption(Supplier<Component> label, ButtonArt art, Runnable click, Supplier<List<Component>> tooltip) {
-            this(label, art, click, tooltip, Optional::empty);
+        public FarmOption(ButtonArt art, Runnable click, Supplier<List<Component>> tooltip) {
+            this(art, click, tooltip, Optional::empty);
         }
 
         public FarmOption {}
 
-        /** This row with a table under its tooltip lines, whenever the supplier gives one. */
+        /** This option with a table under its tooltip lines, whenever the supplier gives one. */
         public FarmOption withTable(Supplier<Optional<TooltipComponent>> table) {
-            return new FarmOption(label, art, click, tooltip, table);
+            return new FarmOption(art, click, tooltip, table);
         }
     }
 
-    /** The machine's own option rows, listed under auto-dispense. */
+    /** The machine's own options, listed after the shared ones. */
     protected List<FarmOption> createExtraOptions() {
         return List.of();
     }
 
     /** An on/off option: the icon on a blank button, crossed out in red while off, sending the menu button id on click. */
-    protected FarmOption toggleOption(String labelKey, ItemStack icon, BooleanSupplier on, int buttonId,
+    protected FarmOption toggleOption(ItemStack icon, BooleanSupplier on, int buttonId,
                                       Supplier<List<Component>> tooltip) {
-        return new FarmOption(() -> Component.translatable(labelKey),
-                (guiGraphics, x, y) -> renderItemButton(guiGraphics, x, y, icon, on.getAsBoolean()),
+        return new FarmOption((guiGraphics, x, y) -> renderItemButton(guiGraphics, x, y, icon, on.getAsBoolean()),
                 () -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, buttonId),
                 tooltip);
     }
@@ -245,8 +246,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
     }
 
     private FarmOption autoDispenseOption() {
-        return new FarmOption(() -> Component.translatable("gui.dermicraft.farm.option.auto_dispense"),
-                (guiGraphics, x, y) -> {
+        return new FarmOption((guiGraphics, x, y) -> {
                     RenderSystem.setShader(GameRenderer::getPositionTexShader);
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                     if (menu.BE.isAutoDrainEnabled()) {
@@ -270,6 +270,12 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
         guiGraphics.renderComponentTooltipFromElements(this.font, elements, x, y, ItemStack.EMPTY);
     }
 
+    private FarmOption stopWhenFullOption() {
+        return toggleOption(new ItemStack(Items.CHEST), menu.BE::isStopWhenFull, AbstractFarmMenu.BUTTON_STOP_WHEN_FULL,
+                () -> List.of(Component.translatable(menu.BE.isStopWhenFull()
+                        ? "tooltip.dermicraft.farm.stop_when_full_on" : "tooltip.dermicraft.farm.stop_when_full_off")));
+    }
+
     private int getOptionsTab() {
         return farmTabs.size() - 1;
     }
@@ -287,6 +293,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
         all.add(farmTab("options"));
         List<FarmOption> rows = new ArrayList<>();
         rows.add(autoDispenseOption());
+        rows.add(stopWhenFullOption());
         rows.addAll(createExtraOptions());
         options = rows;
         farmTabs = all;
@@ -328,7 +335,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
 
         if (menu.getActiveTab() == getOptionsTab()) {
             for (int i = 0; i < options.size(); i++) {
-                if (MouseUtil.isMouseOver((int) mouseX, (int) mouseY, x + FarmLayout.OPTION_X, y + FarmLayout.getOptionY(i),
+                if (MouseUtil.isMouseOver((int) mouseX, (int) mouseY, x + FarmLayout.getOptionX(i), y + FarmLayout.getOptionY(i),
                         STEPPER_SIZE, STEPPER_SIZE)) {
                     options.get(i).click().run();
                     return true;
@@ -393,7 +400,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
             renderModuleTab(guiGraphics, x, y);
         } else if (tab == getOptionsTab()) {
             for (int i = 0; i < options.size(); i++) {
-                options.get(i).art().draw(guiGraphics, x + FarmLayout.OPTION_X, y + FarmLayout.getOptionY(i));
+                options.get(i).art().draw(guiGraphics, x + FarmLayout.getOptionX(i), y + FarmLayout.getOptionY(i));
             }
         } else {
             renderExtraTabBg(guiGraphics, x, y, tab);
@@ -465,9 +472,7 @@ public abstract class AbstractFarmScreen<M extends AbstractFarmMenu<?>> extends 
         } else if (tab == getOptionsTab()) {
             for (int i = 0; i < options.size(); i++) {
                 FarmOption option = options.get(i);
-                guiGraphics.drawString(this.font, option.label().get(), FarmLayout.OPTION_LABEL_X,
-                        FarmLayout.getOptionY(i) + 5, TEXT_COLOR, false);
-                if (MouseUtil.isMouseOver(mouseX, mouseY, x + FarmLayout.OPTION_X, y + FarmLayout.getOptionY(i),
+                if (MouseUtil.isMouseOver(mouseX, mouseY, x + FarmLayout.getOptionX(i), y + FarmLayout.getOptionY(i),
                         STEPPER_SIZE, STEPPER_SIZE)) {
                     renderOptionTooltip(guiGraphics, option, mouseX - x, mouseY - y);
                 }

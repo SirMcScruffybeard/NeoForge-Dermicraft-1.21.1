@@ -35,6 +35,7 @@ public abstract class AbstractFarmMenu<B extends AbstractFarmBlockEntity> extend
     public static final int BUTTON_DISTANCE_DOWN = 15;
     public static final int BUTTON_HEIGHT_UP = 16;
     public static final int BUTTON_HEIGHT_DOWN = 17;
+    public static final int BUTTON_STOP_WHEN_FULL = 18;
 
     private static final int PLAYER_SLOT_COUNT = 36;
 
@@ -138,6 +139,7 @@ public abstract class AbstractFarmMenu<B extends AbstractFarmBlockEntity> extend
             case BUTTON_DISTANCE_DOWN -> BE.stepFieldDistance(-1);
             case BUTTON_HEIGHT_UP -> BE.stepFieldHeight(1);
             case BUTTON_HEIGHT_DOWN -> BE.stepFieldHeight(-1);
+            case BUTTON_STOP_WHEN_FULL -> BE.toggleStopWhenFull();
             default -> {
                 return clickExtraButton(id);
             }

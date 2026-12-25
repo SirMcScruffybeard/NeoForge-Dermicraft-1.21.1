@@ -18,7 +18,10 @@ Player-facing and server-owner-facing behavior. Design history lives in the othe
 - If the output buffer has no room, nothing is harvested and no container is used.
 
 ### Options tab
+Each button is named by its tooltip.
+
 - **Auto-dispense:** push the output buffer into the block below.
+- **Stop when full** (all farm machines, on by default): the machine pauses, with a yellow lamp, while its output buffer has no empty slot. It spends no fuel, and resumes when a slot frees. Wards and auto-dispense keep running. Off, it keeps working and drops the overflow on the ground.
 - **Harvest:** turns all non-lethal harvesting on or off, wool included.
 - **Breed and cull:** on, the machine feeds the herd and kills the surplus above the population cap. Off, it does neither. Babies already born still grow, harvesting continues, and the cap has no effect.
 
